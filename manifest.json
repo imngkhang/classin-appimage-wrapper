@@ -2,16 +2,16 @@
   "name": "ClassIn",
   "architectures": {
     "x86_64": {
-      "version": "6.0.10.2077",
-      "url": "https://www.eeo.cn/download/client/classin_6.0.10.2077_amd64.deb",
-      "sha256": "4d5238f2ff96d2e8bf6e1c4992685e7796d5b7f9392405e981a0a109225e680a",
-      "size": 708601116
+      "version": "6.0.11.2387",
+      "url": "https://www.eeo.cn/download/client/classin_6.0.11.2387_amd64.deb",
+      "sha256": "368da876803c263e13ad30a9a84dedb41a9866d60f1a8e3bb8da959a284655d0",
+      "size": 490006784
     },
     "aarch64": {
-      "version": "6.0.10.2078",
-      "url": "https://www.eeo.cn/download/client/classin_6.0.10.2078_arm64.deb",
-      "sha256": "8371e48dfd777c3ed3fdbd340c6509ed1485b8b03bca13e2e0097430a923a600",
-      "size": 678889200
+      "version": "6.0.11.2388",
+      "url": "https://www.eeo.cn/download/client/classin_6.0.11.2388_arm64.deb",
+      "sha256": "9ae397930d4082551f5505626a297fbb3f36b517399af0adde70c81daf4281cd",
+      "size": 454021876
     }
   }
 }
