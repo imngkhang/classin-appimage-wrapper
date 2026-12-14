@@ -4,7 +4,10 @@
 
 This project is for demonstration and testing purposes ONLY, to promote this packaging format to EEO. Consider this package as "experimental" or "testing". I also invite you to request them to release an official AppImage, and if they agree, you can show this repository as a proof of concept.
 
-This wrapper is licensed under the GPL-3.0-only license.
+This project is licensed under different terms depending on the component:
+
+* **Wrapper & bridge scripts**: Licensed under **GPL-3.0-only** — see [LICENSE.GPL3](LICENSE.GPL3) for details.
+* **Library components**: Licensed under **LGPL-3.0-only** — see [LICENSE.LGPL3](LICENSE.LGPL3) for details.
 
 ClassIn is a registered trademark of Empower Education Online Ltd. (EEO). This project is community-maintained and is not affiliated with, supported, or endorsed by EEO. 
 
