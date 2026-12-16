@@ -98,7 +98,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref_name }}
+          # Do not set "ref" here: on pull_request events github.ref_name is
+          # "N/merge", which is not a branch or tag and makes checkout fail.
+          # The default ref handles pull_request, push and workflow_dispatch.
           fetch-depth: 0 
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Install build deps

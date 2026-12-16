@@ -141,6 +141,11 @@ chmod +x "$APPDIR/AppRun"
 echo "Bundling ONNX Runtime compatibility..."
 ./buildscripts/bundle_onnxruntime.sh "$ARCH" "$APPDIR"
 
+# Bundle the runtime libraries that ClassIn does not ship and repair the
+# library search paths of the bundled ELF files.
+echo "Bundling compatibility libraries..."
+./buildscripts/bundle_compat_libs.sh "$ARCH" "$APPDIR"
+
 export VERSION="$VER"
 export APPDIR="$APPDIR"
 export OUTNAME="ClassIn-${VER}-${ARCH}.AppImage"
