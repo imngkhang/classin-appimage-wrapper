@@ -1,0 +1,89 @@
+{
+  "source": "Ubuntu 20.04 (focal) runtime packages",
+  "architectures": {
+    "x86_64": [
+      {
+        "name": "openssl1.1",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_amd64.deb",
+        "sha256": "09ee28588a1fb5613ddc6c26a992d5a76931b3cf22c022930da413a5e580599e"
+      },
+      {
+        "name": "libcom-err2",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/e/e2fsprogs/libcom-err2_1.45.5-2ubuntu1_amd64.deb",
+        "sha256": "5e2bc5c9010f2d2e11affabe94a80a25f93fb1f5034c373c3685d88afa653b30"
+      },
+      {
+        "name": "libext2fs2",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/e/e2fsprogs/libext2fs2_1.45.5-2ubuntu1_amd64.deb",
+        "sha256": "b23204c50b829ff232ff25a346e5e537ae21629ac431009ee578f06067765e82"
+      },
+      {
+        "name": "libss2",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/e/e2fsprogs/libss2_1.45.5-2ubuntu1_amd64.deb",
+        "sha256": "8067142e0a3678346e132bf4103a805c357a8554ff893dc32d1a71b2be5fbe6e"
+      },
+      {
+        "name": "libgpg-error0",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/libg/libgpg-error/libgpg-error0_1.37-1_amd64.deb",
+        "sha256": "4744163850851f60080a8b0fdf3dd3258d93114bd83f8024414737a2826da7fe"
+      },
+      {
+        "name": "libgmp10",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/gmp/libgmp10_6.2.0+dfsg-4_amd64.deb",
+        "sha256": "23096fc84d7f5baebf73e2e401349ac03fe171b6953f1ec23b6359f5447d1aa9"
+      },
+      {
+        "name": "libgmpxx4ldbl",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/main/g/gmp/libgmpxx4ldbl_6.2.0+dfsg-4_amd64.deb",
+        "sha256": "049c96dcfb9f9bda05a3c50d619607523c2f90be54c0ad5084d4db37d7310ccf"
+      },
+      {
+        "name": "libpostproc55",
+        "url": "https://archive.ubuntu.com/ubuntu/pool/universe/f/ffmpeg/libpostproc55_4.2.2-1ubuntu1_amd64.deb",
+        "sha256": "16195e54a142b1c17cc903734134f02fd1c671ff1f9a65ca3e7893bdc80586ce"
+      }
+    ],
+    "aarch64": [
+      {
+        "name": "openssl1.1",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/o/openssl/libssl1.1_1.1.1f-1ubuntu2_arm64.deb",
+        "sha256": "a697e5826bdbed1324f3cce1335ef162bf49eed433eb662c6d43e69ebc4807b2"
+      },
+      {
+        "name": "libcom-err2",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/e/e2fsprogs/libcom-err2_1.45.5-2ubuntu1_arm64.deb",
+        "sha256": "c3799b2138619a50a6ff5fdb7e606577fa5111a3549bd07a6f80289a62a68aa1"
+      },
+      {
+        "name": "libext2fs2",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/e/e2fsprogs/libext2fs2_1.45.5-2ubuntu1_arm64.deb",
+        "sha256": "74799e4badebc8aaf84151697aad575c7e0a20531179422cf609cffdbd26490f"
+      },
+      {
+        "name": "libss2",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/e/e2fsprogs/libss2_1.45.5-2ubuntu1_arm64.deb",
+        "sha256": "cecb074a405c64592eb512e2806cc6a44976545f350805784f27408a1d9c978c"
+      },
+      {
+        "name": "libgpg-error0",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/libg/libgpg-error/libgpg-error0_1.37-1_arm64.deb",
+        "sha256": "3b1364e9125ec484cfc3dd4441b836e111cf99e86274ca5e24a82d6c8343f15f"
+      },
+      {
+        "name": "libgmp10",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gmp/libgmp10_6.2.0+dfsg-4_arm64.deb",
+        "sha256": "64d9fa3596b8b3f23626ffd0bd451b80fc27cfd3ea3cc64289640d9794946074"
+      },
+      {
+        "name": "libgmpxx4ldbl",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/main/g/gmp/libgmpxx4ldbl_6.2.0+dfsg-4_arm64.deb",
+        "sha256": "3e918a76ca644dfd979f18d039539b71a2b6b52c7f5a8e7270bc4ce5e70e0b9c"
+      },
+      {
+        "name": "libpostproc55",
+        "url": "https://ports.ubuntu.com/ubuntu-ports/pool/universe/f/ffmpeg/libpostproc55_4.2.2-1ubuntu1_arm64.deb",
+        "sha256": "268e9b1255dba9c339958c61e8b19710dde99d4ba0a4dba3c89ad0624a0d816b"
+      }
+    ]
+  }
+}
