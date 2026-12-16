@@ -17,6 +17,18 @@ This is an unofficial AppImage wrapper for ClassIn, using [quick-sharun](https:/
 
 Since ClassIn only officially provides `.deb` packages (which cannot be installed directly on Red Hat, SUSE, Arch, Gentoo-based, or immutable Linux distributions), this wrapper packages and extracts the official `.deb` binaries when user builds the AppImage.
 
+### Bundled runtime libraries
+
+The AppImage is self-contained for these runtime library families, so it does not depend on host packages (or `nix-ld` overrides) for them:
+
+* **OpenSSL 1.1**: `libssl.so.1.1`, `libcrypto.so.1.1`
+* **FFmpeg 4**: `libavcodec`, `libavformat`, `libavutil`, `libavfilter`, `libavdevice`, `libavresample`, `libswresample`, `libswscale`, `libpostproc`
+* **e2fsprogs**: `libcom_err`, `libext2fs`, `libe2p`, `libss`
+* **libgpg-error**: `libgpg-error.so.0`
+* **GMP**: `libgmp.so.10`, `libgmpxx.so.4`
+
+OpenSSL 1.1 and most of the FFmpeg 4 libraries are already shipped inside the ClassIn package. The build downloads the remaining runtime libraries (and OpenSSL 1.1 as a fallback) from the pinned Ubuntu 20.04 packages in [compat-libs.json](compat-libs.json) and verifies their SHA-256 checksums. Versioned and unversioned soname aliases are added, and the ELF run path of every bundled binary and library is rewritten to prefer the copy in the AppImage over host libraries.
+
 ### Shutdown crash workaround
 
 When the ClassIn window is closed, its CEF integration (`libCefControl.so`) can deliver a paint callback after `QApplication` has already cleared `QCoreApplication::self`. That callback calls `QObject::thread()` on the null pointer and crashes with `SIGSEGV`, leaving a core dump. The AppImage preloads a small `libClassInExitGuard.so` shim that makes null `QObject::thread()` calls safe and drops queued invocations with a null target object, so ClassIn exits cleanly.
@@ -46,7 +58,7 @@ Before installing or building this package, ensure your system meets the followi
 - **Display Server**: X11 (recommended) or Wayland (with limitations)
 - **glibc**: 2.28 or later, because it is *NOT an Anylinux AppImage*
 - **Architecture**: `x86_64` or `aarch64`
-- **Tools**: `jq`, `sha256sum`, `stat`, `wget`, `tar`, `ar`, `make`, `zsync`, `libx11-dev`, `libxcb1-dev`, `libxcb-shm0-dev`, `libxext-dev`, from your distro
+- **Tools**: `jq`, `sha256sum`, `stat`, `wget`, `tar`, `ar`, `patchelf`, `make`, `zsync`, `libx11-dev`, `libxcb1-dev`, `libxcb-shm0-dev`, `libxext-dev`, from your distro
 - **Gear Lever** (*optional*): Lastest version from [Flathub](https://flathub.org/en/apps/it.mijorus.gearlever)
 - **AM/AppMan** (*optional*): Lastest version from [iVAN's repo](https://github.com/ivan-hc/AM)
 
@@ -71,27 +83,27 @@ If you are using [AM or AppMan](https://github.com/ivan-hc/AM), you can install 
 
 - **Debian / Ubuntu:**
   ```bash
-  sudo apt update && sudo apt install build-essential libx11-dev libxcb1-dev libxcb-shm0-dev libxext-dev jq wget tar coreutils zsync
+  sudo apt update && sudo apt install build-essential patchelf libx11-dev libxcb1-dev libxcb-shm0-dev libxext-dev jq wget tar coreutils zsync
   ```
 
 - **Fedora / Red Hat:**
   ```bash
-  sudo dnf install @development-tools libX11-devel libxcb-devel xcb-util-wm-devel libXext-devel jq wget tar coreutils zsync
+  sudo dnf install @development-tools patchelf libX11-devel libxcb-devel xcb-util-wm-devel libXext-devel jq wget tar coreutils zsync
   ```
 
 - **Arch Linux / Manjaro:**
   ```bash
-  sudo pacman -Syu --needed base-devel libx11 libxcb jq wget tar coreutils zsync libxext
+  sudo pacman -Syu --needed base-devel patchelf libx11 libxcb jq wget tar coreutils zsync libxext
   ```
 
 - **openSUSE (Leap / Tumbleweed):**
   ```bash
-  sudo zypper in -t pattern devel_basis && sudo zypper in jq wget tar coreutils zsync libX11-devel libxcb-devel libXext-devel
+  sudo zypper in -t pattern devel_basis && sudo zypper in patchelf jq wget tar coreutils zsync libX11-devel libxcb-devel libXext-devel
   ```
 
 - **Gentoo:**
   ```bash
-  sudo emerge --ask sys-devel/make sys-devel/binutils app-misc/jq net-misc/wget app-arch/tar sys-apps/coreutils net-misc/zsync x11-libs/libX11 x11-libs/libxcb x11-libs/libXext
+  sudo emerge --ask sys-devel/make sys-devel/binutils dev-util/patchelf app-misc/jq net-misc/wget app-arch/tar sys-apps/coreutils net-misc/zsync x11-libs/libX11 x11-libs/libxcb x11-libs/libXext
   ```
 
 - **Locally build an AppImage:**
