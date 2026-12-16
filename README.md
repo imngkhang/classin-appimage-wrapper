@@ -35,6 +35,8 @@ When the ClassIn window is closed, its CEF integration (`libCefControl.so`) can 
 
 The build verifies that the bundled `libQt5Core.so.5` exports both intercepted symbols (`_ZNK7QObject6threadEv` and `_ZN11QMetaObject16invokeMethodImpl...`, both with the `Qt_5` symbol version) and aborts if a future ClassIn release changes the Qt version or ABI. The guard is compiled for the target architecture; the symbol names are identical on x86_64 and aarch64.
 
+The shutdown guard library (`buildscripts/classin_exit_guard.c`, installed as `libClassInExitGuard.so`) is licensed under **LGPL-3.0-only**.
+
 ## ⚠️  Known Issues
   - **✅ Fixed: Screen sharing does not work on Wayland:** Thanks to [@collyn](https://github.com/collyn) to setting up a Wayland screen-sharing bridge. The app now can share the screen on Wayland seamlessly. See [PR #3](https://github.com/imngkhang/classin-appimage-wrapper/pull/3) and [Issue #2](https://github.com/imngkhang/classin-appimage-wrapper/issues/2) for more info.
   
