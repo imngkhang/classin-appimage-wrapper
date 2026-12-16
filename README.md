@@ -17,6 +17,12 @@ This is an unofficial AppImage wrapper for ClassIn, using [quick-sharun](https:/
 
 Since ClassIn only officially provides `.deb` packages (which cannot be installed directly on Red Hat, SUSE, Arch, Gentoo-based, or immutable Linux distributions), this wrapper packages and extracts the official `.deb` binaries when user builds the AppImage.
 
+### ONNX Runtime compatibility
+
+ClassIn's ASR decoder (`libeeo_asr_decoder.so`) requests ONNX Runtime C API version 14, but ClassIn 6.0.11 ships `libonnxruntime.so.1.12.0`, which only supports C API versions 1 to 12. Without a fix, the application prints `The given version [14] is not supported, only version 1 to 12 is supported in this build.` at startup and the ASR module cannot initialize.
+
+During the build, an outdated bundled ONNX Runtime is replaced with the pinned ONNX Runtime 1.14.1 runtime from [onnxruntime.json](onnxruntime.json), and a small shim is installed under the original soname (`libonnxruntime.so.1.12.0`). The shim keeps the original `VERS_1.12.0` symbol version and forwards `OrtGetApiBase()` to the newer runtime, while the ASR decoder's run path is pointed at the bundled library, so the decoder receives a valid C API version 14 table.
+
 ## ⚠️  Known Issues
   - **✅ Fixed: Screen sharing does not work on Wayland:** Thanks to [@collyn](https://github.com/collyn) to setting up a Wayland screen-sharing bridge. The app now can share the screen on Wayland seamlessly. See [PR #3](https://github.com/imngkhang/classin-appimage-wrapper/pull/3) and [Issue #2](https://github.com/imngkhang/classin-appimage-wrapper/issues/2) for more info.
   
@@ -40,7 +46,7 @@ Before installing or building this package, ensure your system meets the followi
 - **Display Server**: X11 (recommended) or Wayland (with limitations)
 - **glibc**: 2.28 or later, because it is *NOT an Anylinux AppImage*
 - **Architecture**: `x86_64` or `aarch64`
-- **Tools**: `jq`, `sha256sum`, `stat`, `wget`, `tar`, `ar`, `make`, `zsync`, `libx11-dev`, `libxcb1-dev`, `libxcb-shm0-dev`, `libxext-dev`, from your distro
+- **Tools**: `jq`, `sha256sum`, `stat`, `wget`, `tar`, `ar`, `patchelf`, `make`, `zsync`, `libx11-dev`, `libxcb1-dev`, `libxcb-shm0-dev`, `libxext-dev`, from your distro
 - **Gear Lever** (*optional*): Lastest version from [Flathub](https://flathub.org/en/apps/it.mijorus.gearlever)
 - **AM/AppMan** (*optional*): Lastest version from [iVAN's repo](https://github.com/ivan-hc/AM)
 
@@ -65,27 +71,27 @@ If you are using [AM or AppMan](https://github.com/ivan-hc/AM), you can install 
 
 - **Debian / Ubuntu:**
   ```bash
-  sudo apt update && sudo apt install build-essential libx11-dev libxcb1-dev libxcb-shm0-dev libxext-dev jq wget tar coreutils zsync
+  sudo apt update && sudo apt install build-essential patchelf libx11-dev libxcb1-dev libxcb-shm0-dev libxext-dev jq wget tar coreutils zsync
   ```
 
 - **Fedora / Red Hat:**
   ```bash
-  sudo dnf install @development-tools libX11-devel libxcb-devel xcb-util-wm-devel libXext-devel jq wget tar coreutils zsync
+  sudo dnf install @development-tools patchelf libX11-devel libxcb-devel xcb-util-wm-devel libXext-devel jq wget tar coreutils zsync
   ```
 
 - **Arch Linux / Manjaro:**
   ```bash
-  sudo pacman -Syu --needed base-devel libx11 libxcb jq wget tar coreutils zsync libxext
+  sudo pacman -Syu --needed base-devel patchelf libx11 libxcb jq wget tar coreutils zsync libxext
   ```
 
 - **openSUSE (Leap / Tumbleweed):**
   ```bash
-  sudo zypper in -t pattern devel_basis && sudo zypper in jq wget tar coreutils zsync libX11-devel libxcb-devel libXext-devel
+  sudo zypper in -t pattern devel_basis && sudo zypper in patchelf jq wget tar coreutils zsync libX11-devel libxcb-devel libXext-devel
   ```
 
 - **Gentoo:**
   ```bash
-  sudo emerge --ask sys-devel/make sys-devel/binutils app-misc/jq net-misc/wget app-arch/tar sys-apps/coreutils net-misc/zsync x11-libs/libX11 x11-libs/libxcb x11-libs/libXext
+  sudo emerge --ask sys-devel/make sys-devel/binutils dev-util/patchelf app-misc/jq net-misc/wget app-arch/tar sys-apps/coreutils net-misc/zsync x11-libs/libX11 x11-libs/libxcb x11-libs/libXext
   ```
 
 - **Locally build an AppImage:**

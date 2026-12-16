@@ -1,0 +1,15 @@
+{
+  "source": "Microsoft ONNX Runtime GitHub release",
+  "version": "1.14.1",
+  "minimum_bundled_version": "1.14.0",
+  "architectures": {
+    "x86_64": {
+      "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.14.1/onnxruntime-linux-x64-1.14.1.tgz",
+      "sha256": "010585f534d822bf02d54c7cfc53b57aa3eb0cf34f8fb7503ee519ed18e25d29"
+    },
+    "aarch64": {
+      "url": "https://github.com/microsoft/onnxruntime/releases/download/v1.14.1/onnxruntime-linux-aarch64-1.14.1.tgz",
+      "sha256": "20965e05d2da6a0e6acedda8aca1a8f75c3f4cb1d7932403a9977b753b1b2120"
+    }
+  }
+}
