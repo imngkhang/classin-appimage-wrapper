@@ -37,7 +37,7 @@ if [[ ! -f "$MANIFEST" ]]; then
   exit 1
 fi
 
-for cmd in jq wget ar tar sha256sum stat cc; do
+for cmd in jq wget ar tar sha256sum stat cc patchelf; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Error: Required command '$cmd' is not installed." >&2
     exit 1
@@ -137,6 +137,11 @@ cp bridge/screenbridge.py bridge/classin-bridge.py "$APPDIR/bridge/"
 rm -f "$APPDIR/AppRun"
 cp bridge/AppRun "$APPDIR/AppRun"
 chmod +x "$APPDIR/AppRun"
+
+# Bundle the runtime libraries that ClassIn does not ship and repair the
+# library search paths of the bundled ELF files.
+echo "Bundling compatibility libraries..."
+./buildscripts/bundle_compat_libs.sh "$ARCH" "$APPDIR"
 
 export VERSION="$VER"
 export APPDIR="$APPDIR"
