@@ -42,4 +42,14 @@ if [ "$XDG_SESSION_TYPE" = "wayland" ] && [ -z "$CLASSIN_BRIDGE_DISABLE" ] && [ 
         python3 "$APPDIR/bridge/classin-bridge.py" >"$CFG/bridge.log" 2>&1 &
     fi
 fi
+
+# Work around ClassIn's CEF paint callback crash during shutdown. The guard
+# makes null QObject::thread() calls and null queued invocations harmless.
+if [ -f "$APPDIR/lib/libClassInExitGuard.so" ]; then
+    case ":${LD_PRELOAD:-}:" in
+        *":$APPDIR/lib/libClassInExitGuard.so:"*) ;;
+        *) export LD_PRELOAD="$APPDIR/lib/libClassInExitGuard.so${LD_PRELOAD:+:$LD_PRELOAD}" ;;
+    esac
+fi
+
 exec "$APPDIR/ClassIn" "$@"
