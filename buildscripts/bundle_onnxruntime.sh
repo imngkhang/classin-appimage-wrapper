@@ -3,9 +3,10 @@
 # This file is part of the ClassIn AppImage wrapper.
 # Licensed under the GNU General Public License v3.0 only; see LICENSE.GPL3.
 #
-# Replace an outdated bundled ONNX Runtime with a pinned newer version that
-# supports the C API requested by ClassIn's ASR decoder, and keep the original
-# soname through a versioned compatibility shim.
+# Replace an outdated bundled ONNX Runtime with a pinned newer version from the
+# Microsoft.ML.OnnxRuntime NuGet package that supports the C API requested by
+# ClassIn's ASR decoder, and keep the original soname through a versioned
+# compatibility shim.
 #
 # Usage: bundle_onnxruntime.sh <arch> <appdir> [onnxruntime.json]
 
@@ -17,7 +18,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ORT_JSON="${3:-${SCRIPT_DIR}/../onnxruntime.json}"
 LIB_DIR="${APPDIR}/lib"
 
-for cmd in jq wget tar sha256sum cc patchelf sort; do
+for cmd in jq wget unzip sha256sum cc patchelf sort; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Error: Required command '$cmd' is not installed." >&2
     exit 1
@@ -36,9 +37,10 @@ fi
 
 ORT_VERSION="$(jq -r '.version // empty' "$ORT_JSON")"
 ORT_MIN_VERSION="$(jq -r '.minimum_bundled_version // empty' "$ORT_JSON")"
-ORT_URL="$(jq -r --arg arch "$ARCH" '.architectures[$arch].url // empty' "$ORT_JSON")"
-ORT_SHA256="$(jq -r --arg arch "$ARCH" '.architectures[$arch].sha256 // empty' "$ORT_JSON")"
-if [[ -z "$ORT_VERSION" || -z "$ORT_MIN_VERSION" || -z "$ORT_URL" || -z "$ORT_SHA256" ]]; then
+ORT_URL="$(jq -r '.url // empty' "$ORT_JSON")"
+ORT_SHA256="$(jq -r '.sha256 // empty' "$ORT_JSON")"
+ORT_MEMBER="$(jq -r --arg arch "$ARCH" '.architectures[$arch].member // empty' "$ORT_JSON")"
+if [[ -z "$ORT_VERSION" || -z "$ORT_MIN_VERSION" || -z "$ORT_URL" || -z "$ORT_SHA256" || -z "$ORT_MEMBER" ]]; then
   echo "Error: No ONNX Runtime entry for architecture '$ARCH' in '$ORT_JSON'." >&2
   exit 1
 fi
@@ -70,11 +72,11 @@ if printf '%s\n%s\n' "$ORT_MIN_VERSION" "$bundled_ort_version" | sort -V -C; the
 fi
 
 echo "Replacing ONNX Runtime ${bundled_ort_version} with ${ORT_VERSION} for ASR compatibility..."
-ort_archive="${TMP_DIR}/onnxruntime-${ORT_VERSION}.tgz"
+ort_package="${TMP_DIR}/microsoft.ml.onnxruntime.${ORT_VERSION}.nupkg"
 downloaded=0
 # Retry transient network failures so the build is less fragile.
 for attempt in 1 2 3; do
-  if wget -q -O "$ort_archive" "$ORT_URL"; then
+  if wget -q -O "$ort_package" "$ORT_URL"; then
     downloaded=1
     break
   fi
@@ -86,7 +88,7 @@ if [[ "$downloaded" -ne 1 ]]; then
   exit 1
 fi
 
-actual_sha256="$(sha256sum "$ort_archive" | awk '{print $1}')"
+actual_sha256="$(sha256sum "$ort_package" | awk '{print $1}')"
 if [[ "$actual_sha256" != "$ORT_SHA256" ]]; then
   echo "Error: SHA256 mismatch for ONNX Runtime ${ORT_VERSION}." >&2
   echo "Expected: ${ORT_SHA256}" >&2
@@ -95,13 +97,12 @@ if [[ "$actual_sha256" != "$ORT_SHA256" ]]; then
 fi
 
 real_ort_soname="libonnxruntime.so.${ORT_VERSION}"
-ort_member="$(tar -tzf "$ort_archive" | grep -E "/lib/${real_ort_soname}\$" | head -n 1 || true)"
-if [[ -z "$ort_member" ]]; then
-  echo "Error: ${real_ort_soname} not found in the ONNX Runtime archive." >&2
+mkdir -p "${TMP_DIR}/ort"
+if ! unzip -p "$ort_package" "$ORT_MEMBER" > "${TMP_DIR}/ort/${real_ort_soname}" ||
+   [[ ! -s "${TMP_DIR}/ort/${real_ort_soname}" ]]; then
+  echo "Error: ${ORT_MEMBER} not found in the ONNX Runtime package." >&2
   exit 1
 fi
-mkdir -p "${TMP_DIR}/ort"
-tar -xzf "$ort_archive" -C "${TMP_DIR}/ort" --strip-components=2 "$ort_member"
 cp -a "${TMP_DIR}/ort/${real_ort_soname}" "${LIB_DIR}/${real_ort_soname}"
 
 # Keep the soname and symbol version expected by the ASR decoder while
