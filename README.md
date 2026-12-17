@@ -45,6 +45,22 @@ The build now bundles the fcitx5 Qt5 platform input context plugin and its D-Bus
 
 The bundled fcitx5-qt plugin and addons library are licensed under **BSD-3-Clause**; see [LICENSE.BSD3-fcitx5-qt](LICENSE.BSD3-fcitx5-qt).
 
+If the fcitx5 candidate window is still tiny inside ClassIn on a HiDPI XWayland session, fcitx5 is drawing it itself. On an X11 display, fcitx5 only lets the client draw the candidate window when the **fcitx5 daemon** was started with `FCITX_X11_USE_CLIENT_SIDE_UI=1` (it is disabled by default). Set that variable in the environment that starts fcitx5—session environment, autostart, or systemd user service—then restart fcitx5 and ClassIn:
+
+```bash
+mkdir -p ~/.config/systemd/user/fcitx5.service.d
+cat > ~/.config/systemd/user/fcitx5.service.d/client-side-ui.conf <<'EOF'
+[Service]
+Environment=FCITX_X11_USE_CLIENT_SIDE_UI=1
+EOF
+systemctl --user daemon-reload
+systemctl --user restart fcitx5.service
+```
+
+The real service name may differ (`fcitx5.service`, `fcitx5-daemon.service`, or a desktop autostart entry); in that case add the variable to the session environment or autostart configuration instead.
+
+Setting the variable only in AppRun or the ClassIn process has no effect on an already running fcitx5 daemon. With client-side UI, the bundled fcitx5-qt plugin draws the candidate window inside ClassIn and it follows ClassIn's Qt scale factor. This affects all X11/XWayland clients using the fcitx5 Qt plugin; unset it if another application's candidate window misbehaves.
+
 ## ⚠️  Known Issues
   - **✅ Fixed: Screen sharing does not work on Wayland:** Thanks to [@collyn](https://github.com/collyn) to setting up a Wayland screen-sharing bridge. The app now can share the screen on Wayland seamlessly. See [PR #3](https://github.com/imngkhang/classin-appimage-wrapper/pull/3) and [Issue #2](https://github.com/imngkhang/classin-appimage-wrapper/issues/2) for more info.
   

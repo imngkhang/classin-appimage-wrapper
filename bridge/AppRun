@@ -67,7 +67,7 @@ classin_fcitx5_running() {
     if command -v pgrep >/dev/null 2>&1; then
         # Match the executable in the command line: wrappers such as Nix's
         # .fcitx5-wrapped do not report "fcitx5" as the process name.
-        pgrep -u "$(id -u)" -f '(^|/)fcitx5( |$)' >/dev/null 2>&1
+        pgrep -u "$(id -u)" -f '(^|/)(\.)?fcitx5(-wrapped)?( |$)' >/dev/null 2>&1
     elif command -v fcitx5-remote >/dev/null 2>&1; then
         fcitx5-remote -n >/dev/null 2>&1
     else

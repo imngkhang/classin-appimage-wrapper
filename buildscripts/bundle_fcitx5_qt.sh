@@ -145,4 +145,14 @@ if ! patchelf --print-needed "$plugin_dest" | grep -qx 'libFcitx5Qt5DBusAddons.s
   exit 1
 fi
 
+# Binary distributions must ship the BSD-3-Clause notice for the bundled
+# fcitx5-qt plugin and addons library.
+if [[ ! -f "${SCRIPT_DIR}/../LICENSE.BSD3-fcitx5-qt" ]]; then
+  echo "Error: LICENSE.BSD3-fcitx5-qt not found." >&2
+  exit 1
+fi
+license_dir="${APPDIR}/usr/share/licenses/fcitx5-qt"
+mkdir -p "$license_dir"
+cp -f "${SCRIPT_DIR}/../LICENSE.BSD3-fcitx5-qt" "${license_dir}/LICENSE.BSD3-fcitx5-qt"
+
 echo "Bundled fcitx5 Qt5 input context plugin (${addon_name})."
