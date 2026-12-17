@@ -29,6 +29,14 @@ The AppImage is self-contained for these runtime library families, so it does no
 
 OpenSSL 1.1 and most of the FFmpeg 4 libraries are already shipped inside the ClassIn package. The build downloads the remaining runtime libraries (and OpenSSL 1.1 as a fallback) from the pinned Ubuntu 20.04 packages in [compat-libs.json](compat-libs.json) and verifies their SHA-256 checksums. Versioned and unversioned soname aliases are added, and the ELF run path of every bundled binary and library is rewritten to prefer the copy in the AppImage over host libraries.
 
+### Shutdown crash workaround
+
+When the ClassIn window is closed, its CEF integration (`libCefControl.so`) can deliver a paint callback after `QApplication` has already cleared `QCoreApplication::self`. That callback calls `QObject::thread()` on the null pointer and crashes with `SIGSEGV`, leaving a core dump. The AppImage preloads a small `libClassInExitGuard.so` shim that makes null `QObject::thread()` calls safe and drops queued invocations with a null target object, so ClassIn exits cleanly.
+
+The build verifies that the bundled `libQt5Core.so.5` exports both intercepted symbols (`_ZNK7QObject6threadEv` and `_ZN11QMetaObject16invokeMethodImpl...`, both with the `Qt_5` symbol version) and aborts if a future ClassIn release changes the Qt version or ABI. The guard is compiled for the target architecture; the symbol names are identical on x86_64 and aarch64.
+
+The shutdown guard library (`buildscripts/classin_exit_guard.c`, installed as `libClassInExitGuard.so`) is licensed under **LGPL-3.0-only**.
+
 ## ⚠️  Known Issues
   - **✅ Fixed: Screen sharing does not work on Wayland:** Thanks to [@collyn](https://github.com/collyn) to setting up a Wayland screen-sharing bridge. The app now can share the screen on Wayland seamlessly. See [PR #3](https://github.com/imngkhang/classin-appimage-wrapper/pull/3) and [Issue #2](https://github.com/imngkhang/classin-appimage-wrapper/issues/2) for more info.
   
