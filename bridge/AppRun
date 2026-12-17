@@ -52,4 +52,104 @@ if [ -f "$APPDIR/lib/libClassInExitGuard.so" ]; then
     esac
 fi
 
+# --- HiDPI / UI scaling ---------------------------------------------------
+# ClassIn is a Qt5 + CEF application that only ships the X11 (xcb) platform
+# plugin, so under Wayland it runs through XWayland. Compositors that leave
+# XWayland unscaled (Hyprland with "xwayland { force_zero_scaling = true }")
+# show the app at 1x, which makes the UI and its web views tiny on HiDPI
+# screens. ClassIn already enables Qt's high-DPI support itself, so it is
+# enough to provide a scale factor in the environment; CEF follows the
+# resulting Qt device pixel ratio.
+#
+# CLASSIN_UI_SCALE: number (e.g. 1.5 or 2) forces that scale factor,
+#                   "off" disables the wrapper's scaling,
+#                   unset or "auto" selects the scale automatically.
+
+classin_scale_is_number() {
+    case "$1" in
+        ''|*[!0-9.]*|.*|*.|*.*.*) return 1 ;;
+        *[1-9]*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+classin_auto_scale() {
+    # Hyprland: use the focused monitor's scale only when it leaves XWayland
+    # unscaled; otherwise the compositor already scales the window and
+    # applying the factor again would double-scale it.
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null 2>&1; then
+        zero_scaling=$(hyprctl getoption xwayland:force_zero_scaling 2>/dev/null \
+            | awk '/^bool:/ { print $2; exit }')
+        if [ "$zero_scaling" = "true" ]; then
+            hyprctl monitors 2>/dev/null | awk '
+                /^Monitor / {
+                    if (have) {
+                        if (focused && focused_scale == "") focused_scale = scale
+                        else if (first_scale == "" && scale != "") first_scale = scale
+                    }
+                    have = 1; scale = ""; focused = 0; next
+                }
+                /^[[:space:]]*scale:/ { scale = $2 }
+                /^[[:space:]]*focused:/ { focused = ($2 == "yes") }
+                END {
+                    if (have) {
+                        if (focused && focused_scale == "") focused_scale = scale
+                        else if (first_scale == "" && scale != "") first_scale = scale
+                    }
+                    if (focused_scale != "") print focused_scale
+                    else if (first_scale != "") print first_scale
+                }
+            '
+        fi
+        return 0
+    fi
+
+    # Plain X11: let Qt derive the scale factor from the screen DPI
+    # (Xft.dpi / XRandR), which adapts to the display and its resolution.
+    if [ -z "${WAYLAND_DISPLAY:-}" ] && [ "${XDG_SESSION_TYPE:-}" != "wayland" ]; then
+        echo "auto-dpi"
+    fi
+}
+
+scale_mode=auto
+scale_request=""
+if [ -n "${CLASSIN_UI_SCALE:-}" ]; then
+    case "$CLASSIN_UI_SCALE" in
+        auto|AUTO) ;;
+        off|none|disable|disabled) scale_mode=off ;;
+        *)
+            if classin_scale_is_number "$CLASSIN_UI_SCALE"; then
+                scale_mode=force
+                scale_request="$CLASSIN_UI_SCALE"
+            fi
+            ;;
+    esac
+fi
+
+classin_scale_set=
+if [ "$scale_mode" = "force" ]; then
+    export QT_SCALE_FACTOR="$scale_request"
+    classin_scale_set=1
+elif [ "$scale_mode" = "off" ]; then
+    :
+elif [ -n "${QT_SCALE_FACTOR:-}${QT_SCREEN_SCALE_FACTORS:-}${QT_AUTO_SCREEN_SCALE_FACTOR:-}" ]; then
+    # Respect an explicit Qt scaling configuration from the user's session.
+    :
+else
+    detected_scale=$(classin_auto_scale)
+    if [ "$detected_scale" = "auto-dpi" ]; then
+        export QT_AUTO_SCREEN_SCALE_FACTOR=1
+    elif classin_scale_is_number "$detected_scale"; then
+        export QT_SCALE_FACTOR="$detected_scale"
+        classin_scale_set=1
+    fi
+fi
+
+# Keep fractional scales (e.g. 1.25 on a 4K laptop panel) as-is instead of
+# rounding them to whole numbers; integer scales are unaffected.
+if [ -n "$classin_scale_set" ] && [ -z "${QT_SCALE_FACTOR_ROUNDING_POLICY:-}" ] \
+        && [ "${QT_SCALE_FACTOR#*.}" != "$QT_SCALE_FACTOR" ]; then
+    export QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough
+fi
+
 exec "$APPDIR/ClassIn" "$@"

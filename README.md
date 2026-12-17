@@ -37,6 +37,26 @@ The build verifies that the bundled `libQt5Core.so.5` exports both intercepted s
 
 The shutdown guard library (`buildscripts/classin_exit_guard.c`, installed as `libClassInExitGuard.so`) is licensed under **LGPL-3.0-only**.
 
+### HiDPI / UI scaling
+
+ClassIn is a Qt5 + CEF application that only ships the X11 (`xcb`) platform plugin, so on Wayland it runs through XWayland. Compositors that leave XWayland windows unscaled (for example Hyprland with `xwayland { force_zero_scaling = true }`) make the application render at 1x, so the UI and its embedded web views look tiny on 4K/HiDPI displays. ClassIn already enables Qt's high-DPI support itself, and its embedded CEF content follows Qt's device pixel ratio, so the launcher only has to provide the scale factor.
+
+`AppRun` selects it automatically:
+
+- On Hyprland with `force_zero_scaling = true`, it reads the scale of the focused monitor from `hyprctl monitors` and exports `QT_SCALE_FACTOR`. Fractional scales are kept as-is by also setting `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough`.
+- On plain X11 sessions it sets `QT_AUTO_SCREEN_SCALE_FACTOR=1`, letting Qt compute the scale from the display DPI.
+- On other Wayland compositors, which already scale XWayland windows themselves, nothing is changed to avoid double scaling.
+- Existing `QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` and `QT_AUTO_SCREEN_SCALE_FACTOR` settings are respected.
+
+The automatic choice can be overridden with `CLASSIN_UI_SCALE`:
+
+```bash
+CLASSIN_UI_SCALE=1.5 ./ClassIn-*.AppImage   # force a scale factor
+CLASSIN_UI_SCALE=off ./ClassIn-*.AppImage   # disable the launcher's scaling
+```
+
+`CLASSIN_UI_SCALE=auto` (the default) selects the scale automatically. With multiple monitors, ClassIn starts at the scale of the monitor that is focused when it launches.
+
 ## ⚠️  Known Issues
   - **✅ Fixed: Screen sharing does not work on Wayland:** Thanks to [@collyn](https://github.com/collyn) to setting up a Wayland screen-sharing bridge. The app now can share the screen on Wayland seamlessly. See [PR #3](https://github.com/imngkhang/classin-appimage-wrapper/pull/3) and [Issue #2](https://github.com/imngkhang/classin-appimage-wrapper/issues/2) for more info.
   
