@@ -142,6 +142,10 @@ chmod +x "$APPDIR/AppRun"
 echo "Building ClassIn shutdown guard..."
 ./buildscripts/build_exit_guard.sh "$APPDIR"
 
+# Bundle the fcitx5 Qt5 input context plugin so Chinese input works.
+echo "Bundling fcitx5 Qt5 input context plugin..."
+./buildscripts/bundle_fcitx5_qt.sh "$ARCH" "$APPDIR"
+
 # Bundle the runtime libraries that ClassIn does not ship and repair the
 # library search paths of the bundled ELF files.
 echo "Bundling compatibility libraries..."

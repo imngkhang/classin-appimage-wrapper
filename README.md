@@ -37,6 +37,14 @@ The build verifies that the bundled `libQt5Core.so.5` exports both intercepted s
 
 The shutdown guard library (`buildscripts/classin_exit_guard.c`, installed as `libClassInExitGuard.so`) is licensed under **LGPL-3.0-only**.
 
+### Fcitx5 input method
+
+ClassIn's bundled Qt `xcb` platform falls back to the `compose` input context when `QT_IM_MODULE` is unset, and ClassIn clears `QT_PLUGIN_PATH` during startup, so it cannot load input method plugins installed by the host. The AppImage previously shipped only the fcitx4 input context plugin, which cannot talk to fcitx5, so typing Chinese with fcitx5 did not work.
+
+The build now bundles the fcitx5 Qt5 platform input context plugin and its D-Bus addons library from the pinned Debian 11 `fcitx5-qt` 5.0.3 packages in [fcitx5-qt.json](fcitx5-qt.json). `AppRun` selects `QT_IM_MODULE=fcitx5` when fcitx5 is running, and `QT_IM_MODULE=fcitx` when `XMODIFIERS`/`INPUT_METHOD` identify fcitx as the session input method but fcitx5 is not running; explicit choices such as `QT_IM_MODULE=ibus` are left untouched. The bundled fcitx4 plugin is renamed so it still wins the `fcitx` key, keeping fcitx4 setups working, while `fcitx5` selects the new plugin. ClassIn forwards Qt input method events to its embedded CEF views, so this also enables Chinese input in web content.
+
+The bundled fcitx5-qt plugin and addons library are licensed under **BSD-3-Clause**; see [LICENSE.BSD3-fcitx5-qt](LICENSE.BSD3-fcitx5-qt).
+
 ## ⚠️  Known Issues
   - **✅ Fixed: Screen sharing does not work on Wayland:** Thanks to [@collyn](https://github.com/collyn) to setting up a Wayland screen-sharing bridge. The app now can share the screen on Wayland seamlessly. See [PR #3](https://github.com/imngkhang/classin-appimage-wrapper/pull/3) and [Issue #2](https://github.com/imngkhang/classin-appimage-wrapper/issues/2) for more info.
   

@@ -1,0 +1,29 @@
+{
+  "source": "Debian 11 (bullseye) fcitx5-qt 5.0.3 runtime packages",
+  "architectures": {
+    "x86_64": [
+      {
+        "name": "fcitx5-frontend-qt5",
+        "url": "https://deb.debian.org/debian/pool/main/f/fcitx5-qt/fcitx5-frontend-qt5_5.0.3-1_amd64.deb",
+        "sha256": "1ffe044ff330b6f5ab374cb6c25b6a86313f194904e86a985116f5b83d28ea1d"
+      },
+      {
+        "name": "libfcitx5-qt1",
+        "url": "https://deb.debian.org/debian/pool/main/f/fcitx5-qt/libfcitx5-qt1_5.0.3-1_amd64.deb",
+        "sha256": "e9cadbef2274e0a3853bcfb80ec0ee980f50ad95aa65e2758960a8edfda74524"
+      }
+    ],
+    "aarch64": [
+      {
+        "name": "fcitx5-frontend-qt5",
+        "url": "https://deb.debian.org/debian/pool/main/f/fcitx5-qt/fcitx5-frontend-qt5_5.0.3-1_arm64.deb",
+        "sha256": "ffd94a05ba9935db4a64faa4a0b067fcf002c072011feb3d71a6f0153dcfc769"
+      },
+      {
+        "name": "libfcitx5-qt1",
+        "url": "https://deb.debian.org/debian/pool/main/f/fcitx5-qt/libfcitx5-qt1_5.0.3-1_arm64.deb",
+        "sha256": "2fce7706d236cb370fbaaa51dfb4821e7544148c43e888eda50f0c5f23e54c8f"
+      }
+    ]
+  }
+}

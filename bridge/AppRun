@@ -52,4 +52,46 @@ if [ -f "$APPDIR/lib/libClassInExitGuard.so" ]; then
     esac
 fi
 
+# --- Fcitx5 input method --------------------------------------------------
+# ClassIn's Qt xcb platform uses the "compose" input context when
+# QT_IM_MODULE is unset, so fcitx never receives the application's text
+# input. ClassIn also unsets QT_PLUGIN_PATH, meaning it can only load input
+# method plugins bundled inside the AppDir. The AppImage ships the fcitx5
+# Qt5 platform input context plugin, which registers both the "fcitx" and
+# "fcitx5" keys; the older bundled fcitx plugin only works with fcitx4.
+#
+# Prefer the fcitx5 plugin when fcitx5 is running, and leave explicit
+# choices such as ibus or a fcitx4 setup untouched.
+
+classin_fcitx5_running() {
+    if command -v pgrep >/dev/null 2>&1; then
+        # Match the executable in the command line: wrappers such as Nix's
+        # .fcitx5-wrapped do not report "fcitx5" as the process name.
+        pgrep -u "$(id -u)" -f '(^|/)fcitx5( |$)' >/dev/null 2>&1
+    elif command -v fcitx5-remote >/dev/null 2>&1; then
+        fcitx5-remote -n >/dev/null 2>&1
+    else
+        return 1
+    fi
+}
+
+case "${QT_IM_MODULE:-}" in
+    fcitx|fcitx5)
+        if classin_fcitx5_running; then
+            export QT_IM_MODULE=fcitx5
+        fi
+        ;;
+    '')
+        case "${XMODIFIERS:-}:${INPUT_METHOD:-}" in
+            *@im=fcitx*|*:fcitx|*:fcitx5)
+                if classin_fcitx5_running; then
+                    export QT_IM_MODULE=fcitx5
+                else
+                    export QT_IM_MODULE=fcitx
+                fi
+                ;;
+        esac
+        ;;
+esac
+
 exec "$APPDIR/ClassIn" "$@"
