@@ -35,6 +35,8 @@ ClassIn's ASR decoder (`libeeo_asr_decoder.so`) requests ONNX Runtime C API vers
 
 During the build, an outdated bundled ONNX Runtime is replaced with the pinned ONNX Runtime 1.14.1 runtime from [onnxruntime.json](onnxruntime.json), and a small shim is installed under the original soname (`libonnxruntime.so.1.12.0`). The shim keeps the original `VERS_1.12.0` symbol version and forwards `OrtGetApiBase()` to the newer runtime, while the ASR decoder's run path is pointed at the bundled library, so the decoder receives a valid C API version 14 table.
 
+The ONNX Runtime compatibility shim (`buildscripts/ort_compat_shim.c`, installed as `libonnxruntime.so.1.12.0`) is licensed under **LGPL-3.0-only**.
+
 ### Shutdown crash workaround
 
 When the ClassIn window is closed, its CEF integration (`libCefControl.so`) can deliver a paint callback after `QApplication` has already cleared `QCoreApplication::self`. That callback calls `QObject::thread()` on the null pointer and crashes with `SIGSEGV`, leaving a core dump. The AppImage preloads a small `libClassInExitGuard.so` shim that makes null `QObject::thread()` calls safe and drops queued invocations with a null target object, so ClassIn exits cleanly.
