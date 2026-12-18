@@ -37,10 +37,11 @@ fi
 
 ORT_VERSION="$(jq -r '.version // empty' "$ORT_JSON")"
 ORT_MIN_VERSION="$(jq -r '.minimum_bundled_version // empty' "$ORT_JSON")"
+ORT_BUNDLED_SONAME="$(jq -r '.bundled_soname // empty' "$ORT_JSON")"
 ORT_URL="$(jq -r '.url // empty' "$ORT_JSON")"
 ORT_SHA256="$(jq -r '.sha256 // empty' "$ORT_JSON")"
 ORT_MEMBER="$(jq -r --arg arch "$ARCH" '.architectures[$arch].member // empty' "$ORT_JSON")"
-if [[ -z "$ORT_VERSION" || -z "$ORT_MIN_VERSION" || -z "$ORT_URL" || -z "$ORT_SHA256" || -z "$ORT_MEMBER" ]]; then
+if [[ -z "$ORT_VERSION" || -z "$ORT_MIN_VERSION" || -z "$ORT_BUNDLED_SONAME" || -z "$ORT_URL" || -z "$ORT_SHA256" || -z "$ORT_MEMBER" ]]; then
   echo "Error: No ONNX Runtime entry for architecture '$ARCH' in '$ORT_JSON'." >&2
   exit 1
 fi
@@ -65,6 +66,11 @@ if [[ -z "$bundled_ort" ]]; then
 fi
 
 bundled_ort_name="$(basename "$bundled_ort")"
+if [[ "$bundled_ort_name" != "$ORT_BUNDLED_SONAME" ]]; then
+  echo "Error: Found bundled ONNX Runtime '${bundled_ort_name}', but '${ORT_JSON}' records '${ORT_BUNDLED_SONAME}'." >&2
+  echo "Error: Update bundled_soname in the ONNX Runtime manifest." >&2
+  exit 1
+fi
 bundled_ort_version="${bundled_ort_name#libonnxruntime.so.}"
 if printf '%s\n%s\n' "$ORT_MIN_VERSION" "$bundled_ort_version" | sort -V -C; then
   echo "Bundled ONNX Runtime ${bundled_ort_version} supports C API ${ORT_MIN_VERSION}, keeping it."
