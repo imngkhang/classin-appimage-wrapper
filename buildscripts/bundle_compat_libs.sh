@@ -14,7 +14,7 @@ set -euo pipefail
 ARCH="${1:?Usage: $0 <arch> <appdir> [libraries.json]}"
 APPDIR="${2:?Usage: $0 <arch> <appdir> [libraries.json]}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LIBS_JSON="${3:-${SCRIPT_DIR}/../compat-libs.json}"
+LIBS_JSON="${3:-${SCRIPT_DIR}/../sources/compat-libs.json}"
 LIB_DIR="${APPDIR}/lib"
 
 for cmd in jq wget ar tar sha256sum patchelf realpath od; do
@@ -205,7 +205,7 @@ for lib in "${REQUIRED_LIBS[@]}"; do
   fi
 done
 if [[ "$missing" -ne 0 ]]; then
-  echo "Error: The ClassIn package layout may have changed; update compat-libs.json or the build scripts." >&2
+  echo "Error: The ClassIn package layout may have changed; update sources/compat-libs.json or the build scripts." >&2
   exit 1
 fi
 

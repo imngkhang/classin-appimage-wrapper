@@ -8,14 +8,14 @@
 # ClassIn unsets QT_PLUGIN_PATH during startup, so it can only load input
 # method plugins that are shipped inside the AppDir.
 #
-# Usage: bundle_fcitx5_qt.sh <arch> <appdir> [fcitx5-qt.json]
+# Usage: bundle_fcitx5_qt.sh <arch> <appdir> [sources/fcitx5-qt.json]
 
 set -euo pipefail
 
-ARCH="${1:?Usage: $0 <arch> <appdir> [fcitx5-qt.json]}"
-APPDIR="${2:?Usage: $0 <arch> <appdir> [fcitx5-qt.json]}"
+ARCH="${1:?Usage: $0 <arch> <appdir> [sources/fcitx5-qt.json]}"
+APPDIR="${2:?Usage: $0 <arch> <appdir> [sources/fcitx5-qt.json]}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MANIFEST="${3:-${SCRIPT_DIR}/../fcitx5-qt.json}"
+MANIFEST="${3:-${SCRIPT_DIR}/../sources/fcitx5-qt.json}"
 LIB_DIR="${APPDIR}/lib"
 PLUGIN_DIR="${APPDIR}/plugins/platforminputcontexts"
 

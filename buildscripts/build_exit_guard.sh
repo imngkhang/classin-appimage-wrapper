@@ -40,7 +40,7 @@ for symbol in \
   _ZN11QMetaObject16invokeMethodImplEP7QObjectPN9QtPrivate15QSlotObjectBaseEN2Qt14ConnectionTypeEPv; do
   if ! grep -Fq "${symbol}@@Qt_5" <<< "$QT_SYMBOLS"; then
     echo "Error: ${symbol}@@Qt_5 was not found in ${QT_CORE_LIB}." >&2
-    echo "Error: The Qt version or ABI changed; review the shutdown guard in classin_exit_guard.c." >&2
+    echo "Error: The Qt version or ABI changed; review the shutdown guard in guard/classin_exit_guard.c." >&2
     exit 1
   fi
 done
@@ -50,7 +50,7 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 
 echo "Building ClassIn shutdown guard..."
 cc -shared -fPIC -O2 -o "${TMP_DIR}/libClassInExitGuard.so" \
-  "${SCRIPT_DIR}/classin_exit_guard.c" -ldl
+  "${SCRIPT_DIR}/../guard/classin_exit_guard.c" -ldl
 # Drop compiler-injected run paths when patchelf is available. The guard does
 # not load libraries by path, so it needs no run path of its own.
 if command -v patchelf >/dev/null 2>&1; then
