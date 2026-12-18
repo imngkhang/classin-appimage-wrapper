@@ -8,14 +8,14 @@
 # ClassIn's ASR decoder, and keep the original soname through a versioned
 # compatibility shim.
 #
-# Usage: bundle_onnxruntime.sh <arch> <appdir> [onnxruntime.json]
+# Usage: bundle_onnxruntime.sh <arch> <appdir> [sources/onnxruntime.json]
 
 set -euo pipefail
 
-ARCH="${1:?Usage: $0 <arch> <appdir> [onnxruntime.json]}"
-APPDIR="${2:?Usage: $0 <arch> <appdir> [onnxruntime.json]}"
+ARCH="${1:?Usage: $0 <arch> <appdir> [sources/onnxruntime.json]}"
+APPDIR="${2:?Usage: $0 <arch> <appdir> [sources/onnxruntime.json]}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ORT_JSON="${3:-${SCRIPT_DIR}/../onnxruntime.json}"
+ORT_JSON="${3:-${SCRIPT_DIR}/../sources/onnxruntime.json}"
 LIB_DIR="${APPDIR}/lib"
 
 for cmd in jq wget unzip sha256sum cc patchelf sort; do
@@ -123,7 +123,7 @@ cc -shared -fPIC -O2 \
   -DORT_REAL_SONAME="\"${real_ort_soname}\"" \
   -Wl,-soname,"${bundled_ort_name}" \
   -Wl,--version-script,"${ort_map}" \
-  -o "$ort_shim" "${SCRIPT_DIR}/ort_compat_shim.c" -ldl
+  -o "$ort_shim" "${SCRIPT_DIR}/../ort/ort_compat_shim.c" -ldl
 # Remove compiler-injected run paths and make the shim search its own
 # directory first, regardless of LD_LIBRARY_PATH or nix-ld.
 patchelf --remove-rpath "$ort_shim"
