@@ -38,11 +38,19 @@ fi
 ORT_VERSION="$(jq -r '.version // empty' "$ORT_JSON")"
 ORT_MIN_VERSION="$(jq -r '.minimum_bundled_version // empty' "$ORT_JSON")"
 ORT_BUNDLED_SONAME="$(jq -r '.bundled_soname // empty' "$ORT_JSON")"
+ORT_REPLACEMENT_SONAME="$(jq -r '.replacement_soname // empty' "$ORT_JSON")"
 ORT_URL="$(jq -r '.url // empty' "$ORT_JSON")"
 ORT_SHA256="$(jq -r '.sha256 // empty' "$ORT_JSON")"
 ORT_MEMBER="$(jq -r --arg arch "$ARCH" '.architectures[$arch].member // empty' "$ORT_JSON")"
-if [[ -z "$ORT_VERSION" || -z "$ORT_MIN_VERSION" || -z "$ORT_BUNDLED_SONAME" || -z "$ORT_URL" || -z "$ORT_SHA256" || -z "$ORT_MEMBER" ]]; then
+if [[ -z "$ORT_VERSION" || -z "$ORT_MIN_VERSION" || -z "$ORT_BUNDLED_SONAME" ||
+      -z "$ORT_REPLACEMENT_SONAME" || -z "$ORT_URL" || -z "$ORT_SHA256" ||
+      -z "$ORT_MEMBER" ]]; then
   echo "Error: No ONNX Runtime entry for architecture '$ARCH' in '$ORT_JSON'." >&2
+  exit 1
+fi
+
+if [[ "$ORT_REPLACEMENT_SONAME" != "libonnxruntime.so.${ORT_VERSION}" ]]; then
+  echo "Error: replacement_soname '${ORT_REPLACEMENT_SONAME}' does not match version '${ORT_VERSION}' in '${ORT_JSON}'." >&2
   exit 1
 fi
 
@@ -102,7 +110,7 @@ if [[ "$actual_sha256" != "$ORT_SHA256" ]]; then
   exit 1
 fi
 
-real_ort_soname="libonnxruntime.so.${ORT_VERSION}"
+real_ort_soname="${ORT_REPLACEMENT_SONAME}"
 mkdir -p "${TMP_DIR}/ort"
 if ! unzip -p "$ort_package" "$ORT_MEMBER" > "${TMP_DIR}/ort/${real_ort_soname}" ||
    [[ ! -s "${TMP_DIR}/ort/${real_ort_soname}" ]]; then
