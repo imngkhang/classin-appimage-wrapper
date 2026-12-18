@@ -72,14 +72,16 @@ if [[ "$NEED_MANIFEST_GEN" == true ]]; then
   wget -q -O "$DEB_AMD64" "$URL_AMD64"
   SHA256_AMD64=$(sha256sum "$DEB_AMD64" | awk '{print $1}')
   SIZE_AMD64=$(stat -c%s "$DEB_AMD64")
-  rm -f "$DEB_AMD64"
 
   # Process ARM64 package
   DEB_ARM64="tmp_arm64.deb"
   wget -q -O "$DEB_ARM64" "$URL_ARM64"
   SHA256_ARM64=$(sha256sum "$DEB_ARM64" | awk '{print $1}')
   SIZE_ARM64=$(stat -c%s "$DEB_ARM64")
-  rm -f "$DEB_ARM64"
+
+  # Keep the ONNX Runtime symbol-version map in sync with the new packages.
+  ./buildscripts/update_ort_map.sh "$DEB_AMD64" "$DEB_ARM64"
+  rm -f "$DEB_AMD64" "$DEB_ARM64"
 
   # Generate the manifest file by replacing placeholders in the template
   sed \

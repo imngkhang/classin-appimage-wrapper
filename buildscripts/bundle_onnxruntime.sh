@@ -8,14 +8,14 @@
 # ClassIn's ASR decoder, and keep the original soname through a versioned
 # compatibility shim.
 #
-# Usage: bundle_onnxruntime.sh <arch> <appdir> [onnxruntime.json]
+# Usage: bundle_onnxruntime.sh <arch> <appdir> [sources/onnxruntime.json]
 
 set -euo pipefail
 
-ARCH="${1:?Usage: $0 <arch> <appdir> [onnxruntime.json]}"
-APPDIR="${2:?Usage: $0 <arch> <appdir> [onnxruntime.json]}"
+ARCH="${1:?Usage: $0 <arch> <appdir> [sources/onnxruntime.json]}"
+APPDIR="${2:?Usage: $0 <arch> <appdir> [sources/onnxruntime.json]}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ORT_JSON="${3:-${SCRIPT_DIR}/../onnxruntime.json}"
+ORT_JSON="${3:-${SCRIPT_DIR}/../sources/onnxruntime.json}"
 LIB_DIR="${APPDIR}/lib"
 
 for cmd in jq wget unzip sha256sum cc patchelf sort; do
@@ -106,24 +106,26 @@ fi
 cp -a "${TMP_DIR}/ort/${real_ort_soname}" "${LIB_DIR}/${real_ort_soname}"
 
 # Keep the soname and symbol version expected by the ASR decoder while
-# forwarding calls to the newer runtime.
-ort_map="${TMP_DIR}/ort_compat.map"
-{
-  echo "VERS_${bundled_ort_version} {"
-  echo "  global:"
-  echo "    OrtGetApiBase;"
-  echo "    OrtSessionOptionsAppendExecutionProvider_CPU;"
-  echo "  local:"
-  echo "    *;"
-  echo "};"
-} > "$ort_map"
+# forwarding calls to the newer runtime. The linker version script lives in
+# ort/ort_compat.map so changes to the exported symbols are visible in source
+# instead of being generated at build time.
+ort_map="${SCRIPT_DIR}/../ort/ort_compat.map"
+if [[ ! -f "$ort_map" ]]; then
+  echo "Error: ONNX Runtime compatibility version script '$ort_map' not found." >&2
+  exit 1
+fi
+if ! grep -Fq "VERS_${bundled_ort_version} {" "$ort_map"; then
+  echo "Error: $ort_map does not define VERS_${bundled_ort_version}, which is required by ${bundled_ort_name}." >&2
+  echo "Error: Update ort/ort_compat.map for the bundled ONNX Runtime version." >&2
+  exit 1
+fi
 
 ort_shim="${TMP_DIR}/ort_compat_shim.so"
 cc -shared -fPIC -O2 \
   -DORT_REAL_SONAME="\"${real_ort_soname}\"" \
   -Wl,-soname,"${bundled_ort_name}" \
   -Wl,--version-script,"${ort_map}" \
-  -o "$ort_shim" "${SCRIPT_DIR}/ort_compat_shim.c" -ldl
+  -o "$ort_shim" "${SCRIPT_DIR}/../ort/ort_compat_shim.c" -ldl
 # Remove compiler-injected run paths and make the shim search its own
 # directory first, regardless of LD_LIBRARY_PATH or nix-ld.
 patchelf --remove-rpath "$ort_shim"
