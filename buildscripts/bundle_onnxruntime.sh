@@ -106,17 +106,19 @@ fi
 cp -a "${TMP_DIR}/ort/${real_ort_soname}" "${LIB_DIR}/${real_ort_soname}"
 
 # Keep the soname and symbol version expected by the ASR decoder while
-# forwarding calls to the newer runtime.
-ort_map="${TMP_DIR}/ort_compat.map"
-{
-  echo "VERS_${bundled_ort_version} {"
-  echo "  global:"
-  echo "    OrtGetApiBase;"
-  echo "    OrtSessionOptionsAppendExecutionProvider_CPU;"
-  echo "  local:"
-  echo "    *;"
-  echo "};"
-} > "$ort_map"
+# forwarding calls to the newer runtime. The linker version script lives in
+# ort/ort_compat.map so changes to the exported symbols are visible in source
+# instead of being generated at build time.
+ort_map="${SCRIPT_DIR}/../ort/ort_compat.map"
+if [[ ! -f "$ort_map" ]]; then
+  echo "Error: ONNX Runtime compatibility version script '$ort_map' not found." >&2
+  exit 1
+fi
+if ! grep -Fq "VERS_${bundled_ort_version} {" "$ort_map"; then
+  echo "Error: $ort_map does not define VERS_${bundled_ort_version}, which is required by ${bundled_ort_name}." >&2
+  echo "Error: Update ort/ort_compat.map for the bundled ONNX Runtime version." >&2
+  exit 1
+fi
 
 ort_shim="${TMP_DIR}/ort_compat_shim.so"
 cc -shared -fPIC -O2 \
