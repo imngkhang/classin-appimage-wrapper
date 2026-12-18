@@ -138,6 +138,10 @@ rm -f "$APPDIR/AppRun"
 cp bridge/AppRun "$APPDIR/AppRun"
 chmod +x "$APPDIR/AppRun"
 
+# Bundle a newer ONNX Runtime with a versioned shim for the ASR decoder.
+echo "Bundling ONNX Runtime compatibility..."
+./buildscripts/bundle_onnxruntime.sh "$ARCH" "$APPDIR"
+
 # Build and install the LD_PRELOAD guard that keeps shutdown from crashing.
 echo "Building ClassIn shutdown guard..."
 ./buildscripts/build_exit_guard.sh "$APPDIR"

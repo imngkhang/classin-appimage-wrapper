@@ -29,6 +29,14 @@ The AppImage is self-contained for these runtime library families, so it does no
 
 OpenSSL 1.1 and most of the FFmpeg 4 libraries are already shipped inside the ClassIn package. The build downloads the remaining runtime libraries (and OpenSSL 1.1 as a fallback) from the pinned Ubuntu 20.04 packages in [compat-libs.json](compat-libs.json) and verifies their SHA-256 checksums. Versioned and unversioned soname aliases are added, and the ELF run path of every bundled binary and library is rewritten to prefer the copy in the AppImage over host libraries.
 
+### ONNX Runtime compatibility
+
+ClassIn's ASR decoder (`libeeo_asr_decoder.so`) requests ONNX Runtime C API version 14, but ClassIn 6.0.11 ships `libonnxruntime.so.1.12.0`, which only supports C API versions 1 to 12. Without a fix, the application prints `The given version [14] is not supported, only version 1 to 12 is supported in this build.` at startup and the ASR module cannot initialize.
+
+During the build, an outdated bundled ONNX Runtime is replaced with the pinned ONNX Runtime 1.14.1 runtime from the `Microsoft.ML.OnnxRuntime` NuGet package recorded in [onnxruntime.json](onnxruntime.json), and a small shim is installed under the original soname (`libonnxruntime.so.1.12.0`). The shim keeps the original `VERS_1.12.0` symbol version and forwards `OrtGetApiBase()` to the newer runtime, while the ASR decoder's run path is pointed at the bundled library, so the decoder receives a valid C API version 14 table.
+
+The ONNX Runtime compatibility shim (`buildscripts/ort_compat_shim.c`, installed as `libonnxruntime.so.1.12.0`) is licensed under **LGPL-3.0-only**.
+
 ### Shutdown crash workaround
 
 When the ClassIn window is closed, its CEF integration (`libCefControl.so`) can deliver a paint callback after `QApplication` has already cleared `QCoreApplication::self`. That callback calls `QObject::thread()` on the null pointer and crashes with `SIGSEGV`, leaving a core dump. The AppImage preloads a small `libClassInExitGuard.so` shim that makes null `QObject::thread()` calls safe and drops queued invocations with a null target object, so ClassIn exits cleanly.
@@ -84,7 +92,7 @@ Before installing or building this package, ensure your system meets the followi
 - **Display Server**: X11 (recommended) or Wayland (with limitations)
 - **glibc**: 2.28 or later, because it is *NOT an Anylinux AppImage*
 - **Architecture**: `x86_64` or `aarch64`
-- **Tools**: `jq`, `sha256sum`, `stat`, `wget`, `tar`, `ar`, `patchelf`, `make`, `zsync`, `libx11-dev`, `libxcb1-dev`, `libxcb-shm0-dev`, `libxext-dev`, from your distro
+- **Tools**: `jq`, `sha256sum`, `stat`, `wget`, `tar`, `unzip`, `ar`, `patchelf`, `make`, `zsync`, `libx11-dev`, `libxcb1-dev`, `libxcb-shm0-dev`, `libxext-dev`, from your distro
 - **Gear Lever** (*optional*): Lastest version from [Flathub](https://flathub.org/en/apps/it.mijorus.gearlever)
 - **AM/AppMan** (*optional*): Lastest version from [iVAN's repo](https://github.com/ivan-hc/AM)
 
@@ -109,27 +117,27 @@ If you are using [AM or AppMan](https://github.com/ivan-hc/AM), you can install 
 
 - **Debian / Ubuntu:**
   ```bash
-  sudo apt update && sudo apt install build-essential patchelf libx11-dev libxcb1-dev libxcb-shm0-dev libxext-dev jq wget tar coreutils zsync
+  sudo apt update && sudo apt install build-essential patchelf libx11-dev libxcb1-dev libxcb-shm0-dev libxext-dev jq wget tar unzip coreutils zsync
   ```
 
 - **Fedora / Red Hat:**
   ```bash
-  sudo dnf install @development-tools patchelf libX11-devel libxcb-devel xcb-util-wm-devel libXext-devel jq wget tar coreutils zsync
+  sudo dnf install @development-tools patchelf libX11-devel libxcb-devel xcb-util-wm-devel libXext-devel jq wget tar unzip coreutils zsync
   ```
 
 - **Arch Linux / Manjaro:**
   ```bash
-  sudo pacman -Syu --needed base-devel patchelf libx11 libxcb jq wget tar coreutils zsync libxext
+  sudo pacman -Syu --needed base-devel patchelf libx11 libxcb jq wget tar unzip coreutils zsync libxext
   ```
 
 - **openSUSE (Leap / Tumbleweed):**
   ```bash
-  sudo zypper in -t pattern devel_basis && sudo zypper in patchelf jq wget tar coreutils zsync libX11-devel libxcb-devel libXext-devel
+  sudo zypper in -t pattern devel_basis && sudo zypper in patchelf jq wget tar unzip coreutils zsync libX11-devel libxcb-devel libXext-devel
   ```
 
 - **Gentoo:**
   ```bash
-  sudo emerge --ask sys-devel/make sys-devel/binutils dev-util/patchelf app-misc/jq net-misc/wget app-arch/tar sys-apps/coreutils net-misc/zsync x11-libs/libX11 x11-libs/libxcb x11-libs/libXext
+  sudo emerge --ask sys-devel/make sys-devel/binutils dev-util/patchelf app-misc/jq net-misc/wget app-arch/tar app-arch/unzip sys-apps/coreutils net-misc/zsync x11-libs/libX11 x11-libs/libxcb x11-libs/libXext
   ```
 
 - **Locally build an AppImage:**
