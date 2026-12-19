@@ -1,11 +1,11 @@
 {
   "source": "NuGet: Microsoft.ML.OnnxRuntime",
-  "version": "1.14.1",
+  "version": "1.32.0",
   "minimum_bundled_version": "1.14.0",
   "bundled_soname": "libonnxruntime.so.1.12.0",
-  "replacement_soname": "libonnxruntime.so.1.14.1",
-  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.14.1/microsoft.ml.onnxruntime.1.14.1.nupkg",
-  "sha256": "3a277421efce94b5f91f4a5dc8efc1add99b4c01f547279d81098ffb4fafbb6d",
+  "replacement_soname": "libonnxruntime.so.1.32.0",
+  "url": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.32.0/microsoft.ml.onnxruntime.1.32.0.nupkg",
+  "sha256": "a9150bc2992cbbb6722070da9910e1ffa989a8bfc67bdd5bb8e745ca755641db",
   "architectures": {
     "x86_64": {
       "member": "runtimes/linux-x64/native/libonnxruntime.so"
