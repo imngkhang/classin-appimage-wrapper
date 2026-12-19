@@ -27,7 +27,7 @@ export DESKTOP="classin.desktop"
 export ICON="classin.svg"
 export STARTUPWMCLASS="ClassIn"
 APPIMAGETOOL="./appimagetool-${ARCH}"
-export UPINFO="gh-releases-zsync|${REPO}|continuous|ClassIn-*-anylinux-${ARCH}.AppImage.zsync"
+export UPINFO="gh-releases-zsync|${REPO}|continuous|ClassIn-[0-9]*[0-9]-${ARCH}.AppImage.zsync"
 
 echo "=== Building AppImage for ${ARCH} ==="
 
