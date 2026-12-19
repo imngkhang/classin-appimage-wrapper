@@ -79,7 +79,8 @@ if [[ "$NEED_MANIFEST_GEN" == true ]]; then
   SHA256_ARM64=$(sha256sum "$DEB_ARM64" | awk '{print $1}')
   SIZE_ARM64=$(stat -c%s "$DEB_ARM64")
 
-  # Keep the ONNX Runtime symbol-version map in sync with the new packages.
+  # Keep the ONNX Runtime symbol-version map and bundled soname manifest in
+  # sync with the new packages.
   ./buildscripts/update_ort_map.sh "$DEB_AMD64" "$DEB_ARM64"
   rm -f "$DEB_AMD64" "$DEB_ARM64"
 

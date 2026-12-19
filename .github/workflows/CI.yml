@@ -73,8 +73,8 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             if [ -n "$(git status --porcelain)" ]; then
-              git add manifest.json ort/ort_compat.map
-              git commit -m "bot: Auto-update manifest and ORT map (x64: $RAW_VER_x64, aa64: $RAW_VER_aa64)"
+              git add manifest.json ort/ort_compat.map sources/onnxruntime.json
+              git commit -m "bot: Auto-update manifest and ORT metadata (x64: $RAW_VER_x64, aa64: $RAW_VER_aa64)"
               git push
             fi
           else
