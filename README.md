@@ -45,6 +45,27 @@ The build verifies that the bundled `libQt5Core.so.5` exports both intercepted s
 
 The shutdown guard library (`guard/classin_exit_guard.c`, installed as `libClassInExitGuard.so`) is licensed under **LGPL-3.0-only**.
 
+### HiDPI / UI scaling
+
+ClassIn is a Qt5 + CEF application that only ships the X11 (`xcb`) platform plugin, so on Wayland it runs through XWayland. Compositors that leave XWayland windows unscaled (for example Hyprland with `xwayland { force_zero_scaling = true }`) make the application render at 1x, so the UI and its embedded web views look tiny on 4K/HiDPI displays. ClassIn already enables Qt's high-DPI support itself, and its embedded CEF content follows Qt's device pixel ratio, so the launcher only has to provide the scale factor.
+
+`AppRun` selects it automatically:
+
+- On Hyprland with `force_zero_scaling = true`, it reads the scale of the focused monitor from `hyprctl monitors` and exports `QT_SCREEN_SCALE_FACTORS`. The factor is repeated for every Hyprland monitor because a single value in `QT_SCREEN_SCALE_FACTORS` only applies to the first Qt screen. Fractional scales are kept as-is by also setting `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough`.
+- `QT_SCREEN_SCALE_FACTORS` is used instead of `QT_SCALE_FACTOR` on purpose: X11 desktops often set `Xft.dpi` (for example 192), from which Qt derives its own screen scale factor when high-DPI scaling is enabled. `QT_SCALE_FACTOR` would multiply with that factor (2x × 2x = 4x), while `QT_SCREEN_SCALE_FACTORS` overrides the DPI-derived factor.
+- On plain X11 sessions it sets `QT_AUTO_SCREEN_SCALE_FACTOR=1`, letting Qt compute the scale from the display DPI.
+- On other Wayland compositors, which already scale XWayland windows themselves, nothing is changed to avoid double scaling.
+- Existing `QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` and `QT_AUTO_SCREEN_SCALE_FACTOR` settings are respected. If you set `QT_SCALE_FACTOR` yourself while `Xft.dpi` is also configured, keep only one of the two scaling sources, or that combination can still multiply.
+
+The automatic choice can be overridden with `CLASSIN_UI_SCALE`:
+
+```bash
+CLASSIN_UI_SCALE=1.5 ./ClassIn-*.AppImage   # force a scale factor
+CLASSIN_UI_SCALE=off ./ClassIn-*.AppImage   # disable the launcher's scaling
+```
+
+`CLASSIN_UI_SCALE=auto` (the default) selects the scale automatically. A numeric value sets `QT_SCREEN_SCALE_FACTORS` (repeated for each monitor). With multiple monitors, ClassIn starts at the scale of the monitor that is focused when it launches.
+
 ### Fcitx5 input method
 
 ClassIn's bundled Qt `xcb` platform falls back to the `compose` input context when `QT_IM_MODULE` is unset, and ClassIn clears `QT_PLUGIN_PATH` during startup, so it cannot load input method plugins installed by the host. The AppImage previously shipped only the fcitx4 input context plugin, which cannot talk to fcitx5, so typing Chinese with fcitx5 did not work.
