@@ -47,48 +47,11 @@ The shutdown guard library (`guard/classin_exit_guard.c`, installed as `libClass
 
 ### HiDPI / UI scaling
 
-ClassIn is a Qt5 + CEF application that only ships the X11 (`xcb`) platform plugin, so on Wayland it runs through XWayland. Compositors that leave XWayland windows unscaled (for example Hyprland with `xwayland { force_zero_scaling = true }`) make the application render at 1x, so the UI and its embedded web views look tiny on 4K/HiDPI displays. ClassIn already enables Qt's high-DPI support itself, and its embedded CEF content follows Qt's device pixel ratio, so the launcher only has to provide the scale factor.
-
-`AppRun` selects it automatically:
-
-- On Hyprland with `force_zero_scaling = true`, it reads the scale of the focused monitor from `hyprctl monitors` and exports `QT_SCREEN_SCALE_FACTORS`. The factor is repeated for every Hyprland monitor because a single value in `QT_SCREEN_SCALE_FACTORS` only applies to the first Qt screen. Fractional scales are kept as-is by also setting `QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough`.
-- `QT_SCREEN_SCALE_FACTORS` is used instead of `QT_SCALE_FACTOR` on purpose: X11 desktops often set `Xft.dpi` (for example 192), from which Qt derives its own screen scale factor when high-DPI scaling is enabled. `QT_SCALE_FACTOR` would multiply with that factor (2x × 2x = 4x), while `QT_SCREEN_SCALE_FACTORS` overrides the DPI-derived factor.
-- On plain X11 sessions it sets `QT_AUTO_SCREEN_SCALE_FACTOR=1`, letting Qt compute the scale from the display DPI.
-- On other Wayland compositors, which already scale XWayland windows themselves, nothing is changed to avoid double scaling.
-- Existing `QT_SCALE_FACTOR`, `QT_SCREEN_SCALE_FACTORS` and `QT_AUTO_SCREEN_SCALE_FACTOR` settings are respected. If you set `QT_SCALE_FACTOR` yourself while `Xft.dpi` is also configured, keep only one of the two scaling sources, or that combination can still multiply.
-
-The automatic choice can be overridden with `CLASSIN_UI_SCALE`:
-
-```bash
-CLASSIN_UI_SCALE=1.5 ./ClassIn-*.AppImage   # force a scale factor
-CLASSIN_UI_SCALE=off ./ClassIn-*.AppImage   # disable the launcher's scaling
-```
-
-`CLASSIN_UI_SCALE=auto` (the default) selects the scale automatically. A numeric value sets `QT_SCREEN_SCALE_FACTORS` (repeated for each monitor). With multiple monitors, ClassIn starts at the scale of the monitor that is focused when it launches.
+See [HIDPI.md](HIDPI.md) for the desktop-by-desktop behaviour (X11, GNOME/KDE/Sway Wayland, Hyprland), the `CLASSIN_UI_SCALE` override, and how to reuse the scaling helper from Flatpak.
 
 ### Fcitx5 input method
 
-ClassIn's bundled Qt `xcb` platform falls back to the `compose` input context when `QT_IM_MODULE` is unset, and ClassIn clears `QT_PLUGIN_PATH` during startup, so it cannot load input method plugins installed by the host. The AppImage previously shipped only the fcitx4 input context plugin, which cannot talk to fcitx5, so typing Chinese with fcitx5 did not work.
-
-The build now bundles the fcitx5 Qt5 platform input context plugin and its D-Bus addons library from the pinned Debian 11 `fcitx5-qt` 5.0.3 packages in [fcitx5-qt.json](sources/fcitx5-qt.json). `AppRun` selects `QT_IM_MODULE=fcitx5` when fcitx5 is running, and `QT_IM_MODULE=fcitx` when `XMODIFIERS`/`INPUT_METHOD` identify fcitx as the session input method but fcitx5 is not running; explicit choices such as `QT_IM_MODULE=ibus` are left untouched. The bundled fcitx4 plugin is renamed so it still wins the `fcitx` key, keeping fcitx4 setups working, while `fcitx5` selects the new plugin. ClassIn forwards Qt input method events to its embedded CEF views, so this also enables Chinese input in web content.
-
-The bundled fcitx5-qt plugin and addons library are licensed under **BSD-3-Clause**; see [LICENSE.BSD3-fcitx5-qt](LICENSE.BSD3-fcitx5-qt).
-
-If the fcitx5 candidate window is still tiny inside ClassIn on a HiDPI XWayland session, fcitx5 is drawing it itself. On an X11 display, fcitx5 only lets the client draw the candidate window when the **fcitx5 daemon** was started with `FCITX_X11_USE_CLIENT_SIDE_UI=1` (it is disabled by default). Set that variable in the environment that starts fcitx5—session environment, autostart, or systemd user service—then restart fcitx5 and ClassIn:
-
-```bash
-mkdir -p ~/.config/systemd/user/fcitx5.service.d
-cat > ~/.config/systemd/user/fcitx5.service.d/client-side-ui.conf <<'EOF'
-[Service]
-Environment=FCITX_X11_USE_CLIENT_SIDE_UI=1
-EOF
-systemctl --user daemon-reload
-systemctl --user restart fcitx5.service
-```
-
-The real service name may differ (`fcitx5.service`, `fcitx5-daemon.service`, or a desktop autostart entry); in that case add the variable to the session environment or autostart configuration instead.
-
-Setting the variable only in AppRun or the ClassIn process has no effect on an already running fcitx5 daemon. With client-side UI, the bundled fcitx5-qt plugin draws the candidate window inside ClassIn and it follows ClassIn's Qt scale factor. This affects all X11/XWayland clients using the fcitx5 Qt plugin; unset it if another application's candidate window misbehaves.
+See [FCITX5.md](FCITX5.md) for how the bundled fcitx5 Qt5 input context plugin is selected and for the `FCITX_X11_USE_CLIENT_SIDE_UI=1` workaround when the candidate window is tiny on HiDPI XWayland sessions.
 
 ## ⚠️  Known Issues
   - **✅ Fixed: Screen sharing does not work on Wayland:** Thanks to [@collyn](https://github.com/collyn) to setting up a Wayland screen-sharing bridge. The app now can share the screen on Wayland seamlessly. See [PR #3](https://github.com/imngkhang/classin-appimage-wrapper/pull/3) and [Issue #2](https://github.com/imngkhang/classin-appimage-wrapper/issues/2) for more info.

@@ -27,6 +27,13 @@ on:
   workflow_dispatch: 
 
 jobs:
+  test-scaling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test HiDPI scaling helper
+        run: sh tests/classin-scaling-test.sh
+
   check-version:
     runs-on: ubuntu-latest
     outputs:
