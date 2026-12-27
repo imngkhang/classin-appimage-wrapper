@@ -57,7 +57,7 @@ fi
 # (for example the Flatpak wrapper) can reuse it. It covers plain X11,
 # XWayland under GNOME/KDE/Sway, and Hyprland with
 # xwayland:force_zero_scaling = true. CLASSIN_UI_SCALE overrides the automatic
-# choice (see the helper and docs/use/hidpi.md).
+# choice (see the helper and docs/user/hidpi.md).
 if [ -f "$APPDIR/bridge/classin-scaling.sh" ]; then
     CLASSIN_SCALING_LIBRARY=1
     . "$APPDIR/bridge/classin-scaling.sh"

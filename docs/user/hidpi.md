@@ -24,24 +24,4 @@ CLASSIN_UI_SCALE=off ./ClassIn-*.AppImage   # disable the launcher's scaling
 
 If a desktop session does not publish `Xft.dpi` for X11 clients (for example a broken session configuration, or an autostart entry that starts before the desktop has set the scale), force the factor with `CLASSIN_UI_SCALE`.
 
-## Reusing the scaling code in Flatpak
-
-`bridge/classin-scaling.sh` is self-contained (POSIX sh) and has no AppImage-specific dependency, so the Flatpak wrapper can copy it into its sources, install it as `/app/bridge/classin-scaling.sh`, and either source it or invoke it:
-
-```sh
-# inside the Flatpak launcher, before exec'ing ClassIn
-sh /app/bridge/classin-scaling.sh exec -- /path/to/ClassIn "$@"
-
-# or get the settings and apply them yourself
-sh /app/bridge/classin-scaling.sh env   # prints KEY=VALUE lines, possibly none
-```
-
-Inside a Flatpak sandbox the mainstream desktop paths still work because `Xft.dpi` and XSETTINGS are served by the X server the app already reaches through `--socket=x11`. No extra permission is needed for GNOME, KDE, Sway or an X11 session. For the Hyprland `force_zero_scaling` case, Flatpak does not forward `HYPRLAND_INSTANCE_SIGNATURE` and the sandbox does not contain `hyprctl`, so the helper falls back to the Hyprland IPC socket. Expose that socket directory in the Flatpak manifest:
-
-```json
-"--filesystem=xdg-run/hypr:ro"
-```
-
-and make sure `python3` is available inside the sandbox (the existing Flatpak wrapper already requires it). If the socket cannot be reached, the helper leaves scaling alone; users can still force a factor with `flatpak override --user --env=CLASSIN_UI_SCALE=1.5 cn.eeo.ClassIn`.
-
-The helper is covered by shell tests (`sh tests/classin-scaling-test.sh`), and the Hyprland path is also exercised against a real Hyprland session. GNOME/KDE Wayland use the standard `Xft.dpi`/compositor scaling described above.
+For how the helper is implemented, tested, and reused by the Flatpak wrapper, see [HiDPI scaling helper](../dev/hidpi-scaling.md).

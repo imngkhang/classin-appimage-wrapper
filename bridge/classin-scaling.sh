@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Copyright (C) 2026 imngkhang and collyn
+# Copyright (C) 2026 imngkhang and laishulu
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -22,7 +22,7 @@
 # the desktop does not communicate one through Xft.dpi.
 #
 # This file has no AppImage-specific dependency, so a Flatpak launcher can
-# reuse the same logic:
+# reuse the same logic inside its sandbox:
 #
 #   Shell launcher (AppImage, ...):
 #     CLASSIN_SCALING_LIBRARY=1 . /path/to/classin-scaling.sh
@@ -45,7 +45,9 @@
 #   - Hyprland with xwayland:force_zero_scaling = true: read the focused
 #     monitor's scale from hyprctl, or from the Hyprland IPC socket directly
 #     when hyprctl is unavailable (for example inside a Flatpak sandbox where
-#     $XDG_RUNTIME_DIR/hypr is exposed).
+#     xdg-run/hypr is exposed). Inside Flatpak, XDG_RUNTIME_DIR is the app's
+#     private runtime directory, so the helper also checks the host runtime
+#     directory mounted at /run/user/$UID (or HOST_XDG_RUNTIME_DIR if set).
 #   - QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough is exported (when unset) so
 #     fractional scales from Xft.dpi or a compositor are not rounded to whole
 #     numbers on GNOME/KDE/X11.
@@ -74,25 +76,67 @@ classin_is_hyprland() {
     return 1
 }
 
+classin_is_flatpak() {
+    [ -f /.flatpak-info ] || [ -n "${FLATPAK_ID:-}" ]
+}
+
+# Prints candidate host runtime directories, one per line. Inside Flatpak,
+# XDG_RUNTIME_DIR points at the app's private directory while a granted host
+# runtime subdirectory (for example --filesystem=xdg-run/hypr:ro) is mounted
+# under /run/user/$UID/hypr.
+classin_runtime_dirs() {
+    classin_seen=""
+    for classin_dir in "${HOST_XDG_RUNTIME_DIR:-}" "${XDG_RUNTIME_DIR:-}"; do
+        [ -n "$classin_dir" ] || continue
+        case ":$classin_seen:" in
+            *":$classin_dir:"*) continue ;;
+        esac
+        classin_seen="${classin_seen:+$classin_seen:}$classin_dir"
+        printf '%s\n' "$classin_dir"
+    done
+    if [ -z "${HOST_XDG_RUNTIME_DIR:-}" ] &&
+        { classin_is_flatpak || [ -z "${XDG_RUNTIME_DIR:-}" ]; }; then
+        classin_uid=$(id -u 2>/dev/null) || classin_uid=""
+        if [ -n "$classin_uid" ]; then
+            classin_dir="/run/user/$classin_uid"
+            case ":$classin_seen:" in
+                *":$classin_dir:"*) ;;
+                *) printf '%s\n' "$classin_dir" ;;
+            esac
+        fi
+    fi
+}
+
 classin_hyprland_instance() {
     if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
         printf '%s\n' "$HYPRLAND_INSTANCE_SIGNATURE"
         return 0
     fi
-    classin_runtime="${XDG_RUNTIME_DIR:-}"
-    if [ -z "$classin_runtime" ]; then
-        classin_uid=$(id -u 2>/dev/null) || return 1
-        classin_runtime="/run/user/$classin_uid"
-    fi
-    classin_hypr_dir="$classin_runtime/hypr"
-    [ -d "$classin_hypr_dir" ] || return 1
-    set -- "$classin_hypr_dir"/*/.socket.sock
-    [ -S "$1" ] || return 1
+    classin_count=0
+    classin_socket=""
+    classin_dirs=$(classin_runtime_dirs 2>/dev/null) || classin_dirs=""
+    classin_old_ifs=$IFS
+    IFS='
+'
+    for classin_runtime in $classin_dirs; do
+        IFS=$classin_old_ifs
+        classin_hypr_dir="$classin_runtime/hypr"
+        if [ -d "$classin_hypr_dir" ]; then
+            for classin_candidate in "$classin_hypr_dir"/*/.socket.sock; do
+                [ -S "$classin_candidate" ] || continue
+                classin_count=$((classin_count + 1))
+                classin_socket="${classin_candidate%/.socket.sock}"
+                classin_socket="${classin_socket##*/}"
+            done
+        fi
+        IFS='
+'
+    done
+    IFS=$classin_old_ifs
     # With several Hyprland instances the signature is ambiguous; callers can
     # set HYPRLAND_INSTANCE_SIGNATURE explicitly.
-    [ "$#" -eq 1 ] || return 1
-    classin_socket="${1%/.socket.sock}"
-    printf '%s\n' "${classin_socket##*/}"
+    [ "$classin_count" -eq 1 ] || return 1
+    printf '%s\n' "$classin_socket"
 }
 
 # Prints "<force_zero_scaling> <focused_scale> <monitor_count>", where the
@@ -135,8 +179,9 @@ classin_hyprland_info_hyprctl() {
 # Same output as classin_hyprland_info_hyprctl, but talks to the Hyprland IPC
 # socket directly. This is the path used inside a Flatpak sandbox, where
 # hyprctl is not installed and HYPRLAND_INSTANCE_SIGNATURE is not forwarded by
-# Flatpak. Requires python3 (present in the Flatpak wrapper) and access to
-# $XDG_RUNTIME_DIR/hypr (Flatpak: --filesystem=xdg-run/hypr:ro).
+# Flatpak. Requires python3 (present in the Flatpak wrapper) and access to the
+# Hyprland socket directory (Flatpak: --filesystem=xdg-run/hypr:ro, which
+# mounts the host directory at /run/user/$UID/hypr inside the sandbox).
 classin_hyprland_info_python() {
     command -v python3 >/dev/null 2>&1 || return 1
     python3 - 2>/dev/null <<'PY'
@@ -146,27 +191,31 @@ import os
 import socket
 import sys
 
-runtime = os.environ.get("XDG_RUNTIME_DIR") or ""
-if not runtime:
-    try:
-        runtime = "/run/user/%d" % os.getuid()
-    except Exception:
-        sys.exit(1)
-base = os.path.join(runtime, "hypr")
 
-signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or ""
-if signature:
-    candidates = [signature]
-else:
-    found = []
-    for path in glob.glob(os.path.join(base, "*", ".socket.sock")):
+def is_flatpak():
+    return os.path.exists("/.flatpak-info") or bool(os.environ.get("FLATPAK_ID"))
+
+
+def runtime_dirs():
+    dirs = []
+    for value in (
+        os.environ.get("HOST_XDG_RUNTIME_DIR"),
+        os.environ.get("XDG_RUNTIME_DIR"),
+    ):
+        if value and value not in dirs:
+            dirs.append(value)
+    if not os.environ.get("HOST_XDG_RUNTIME_DIR") and (
+        is_flatpak() or not os.environ.get("XDG_RUNTIME_DIR")
+    ):
         try:
-            found.append((os.path.getmtime(path), os.path.basename(os.path.dirname(path))))
-        except OSError:
-            pass
-    candidates = [name for _, name in sorted(found, reverse=True)]
-if not candidates:
-    sys.exit(1)
+            uid = os.getuid()
+        except Exception:
+            uid = None
+        if uid is not None:
+            value = "/run/user/%d" % uid
+            if value not in dirs:
+                dirs.append(value)
+    return dirs
 
 
 def command(socket_path, text):
@@ -198,10 +247,27 @@ def bool_option(text):
     return "unknown"
 
 
+signature = os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or ""
+candidates = []
+if signature:
+    for base in runtime_dirs():
+        path = os.path.join(base, "hypr", signature, ".socket.sock")
+        if os.path.exists(path):
+            candidates.append(path)
+else:
+    found = []
+    for base in runtime_dirs():
+        for path in glob.glob(os.path.join(base, "hypr", "*", ".socket.sock")):
+            try:
+                found.append((os.path.getmtime(path), path))
+            except OSError:
+                pass
+    found.sort(reverse=True)
+    candidates = [path for _, path in found]
+
 zero_scaling = "unknown"
 monitors = None
-for candidate in candidates:
-    socket_path = os.path.join(base, candidate, ".socket.sock")
+for socket_path in candidates:
     try:
         candidate_zero = bool_option(command(socket_path, "getoption xwayland:force_zero_scaling"))
         candidate_monitors = json.loads(command(socket_path, "j/monitors"))

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Copyright (C) 2026 imngkhang and collyn
+# Copyright (C) 2026 imngkhang and laishulu
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -234,13 +234,20 @@ QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough" \
         "$(run_env "$nobin" XDG_SESSION_TYPE=wayland WAYLAND_DISPLAY=wayland-1 \
             XDG_CURRENT_DESKTOP=Hyprland XDG_RUNTIME_DIR="$tmp/runtime" \
             HYPRLAND_INSTANCE_SIGNATURE=mock-instance)"
+
+    assert_output "Flatpak-style app runtime uses HOST_XDG_RUNTIME_DIR socket" \
+        "QT_SCREEN_SCALE_FACTORS=1.5;1.5
+QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough" \
+        "$(run_env "$nobin" XDG_SESSION_TYPE=wayland WAYLAND_DISPLAY=wayland-1 \
+            XDG_CURRENT_DESKTOP=Hyprland XDG_RUNTIME_DIR="$tmp/app-runtime" \
+            HOST_XDG_RUNTIME_DIR="$tmp/runtime" FLATPAK_ID=cn.eeo.ClassIn)"
 fi
 
 assert_output "Flatpak without Hyprland socket access stays unscaled" \
     "QT_SCALE_FACTOR_ROUNDING_POLICY=PassThrough" \
     "$(run_env "$nobin" XDG_SESSION_TYPE=wayland WAYLAND_DISPLAY=wayland-1 \
         XDG_CURRENT_DESKTOP=Hyprland XDG_RUNTIME_DIR="$tmp/no-runtime" \
-        FLATPAK_ID=cn.eeo.ClassIn)"
+        HOST_XDG_RUNTIME_DIR="$tmp/no-host-runtime" FLATPAK_ID=cn.eeo.ClassIn)"
 
 # --- exec mode and AppRun wiring -----------------------------------------
 assert_output "exec mode applies the environment and execs the target" \

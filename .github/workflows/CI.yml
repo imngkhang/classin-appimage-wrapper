@@ -183,7 +183,7 @@ jobs:
             ./ClassIn-${{ needs.check-version.outputs.raw_version_aa64 }}-aarch64.AppImage
             ```
             
-            *Note for AM/AppMan users: The intrucsions to install ClassIn is included in [the documentation](https://github.com/imngkhang/classin-appimage-wrapper/blob/master/docs/use/install.md#install-the-appimage). You don't need to run the above commands.*
+            *Note for AM/AppMan users: The intrucsions to install ClassIn is included in [the documentation](https://github.com/imngkhang/classin-appimage-wrapper/blob/master/docs/user/install.md#install-the-appimage). You don't need to run the above commands.*
 
             ## Issues & Support
             Please report issues in the [GitHub Issues](https://github.com/imngkhang/classin-appimage-wrapper/issues).
@@ -230,7 +230,7 @@ jobs:
             ./ClassIn-${{ needs.check-version.outputs.raw_version_aa64 }}-aarch64.AppImage
             ```
             
-            *Note for AM/AppMan users: The intrucsions to install ClassIn is included in [the documentation](https://github.com/imngkhang/classin-appimage-wrapper/blob/master/docs/use/install.md#install-the-appimage). You don't need to run the above commands.*
+            *Note for AM/AppMan users: The intrucsions to install ClassIn is included in [the documentation](https://github.com/imngkhang/classin-appimage-wrapper/blob/master/docs/user/install.md#install-the-appimage). You don't need to run the above commands.*
             
             ## Issues & Support
             Please report issues in the [GitHub Issues](https://github.com/imngkhang/classin-appimage-wrapper/issues).

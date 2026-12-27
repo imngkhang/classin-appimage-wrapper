@@ -23,8 +23,9 @@ Since ClassIn only officially provides `.deb` packages (which cannot be installe
 - [Bundled runtime libraries](docs/dev/bundle-libs.md): which runtime library families are bundled and how their checksums and run paths are handled.
 - [ONNX Runtime compatibility](docs/dev/onnxruntime.md): how the ASR decoder's ONNX Runtime requirement is satisfied without breaking the original soname.
 - [Shutdown crash workaround](docs/dev/shutdown-guard.md): the preloaded guard that prevents the CEF paint callback crash on shutdown.
-- [HiDPI / UI scaling](docs/use/hidpi.md): desktop-by-desktop scaling behaviour, the `CLASSIN_UI_SCALE` override, and how to reuse the scaling helper from Flatpak.
-- [Fcitx5 input method](docs/use/fcitx5.md): how the bundled fcitx5 Qt5 input context plugin is selected, and the `FCITX_X11_USE_CLIENT_SIDE_UI=1` workaround when the candidate window is tiny on HiDPI XWayland sessions.
+- [HiDPI / UI scaling](docs/user/hidpi.md): desktop-by-desktop scaling behaviour and the `CLASSIN_UI_SCALE` override.
+- [Fcitx5 input method](docs/user/fcitx5.md): how the bundled fcitx5 Qt5 input context plugin is selected, and the `FCITX_X11_USE_CLIENT_SIDE_UI=1` workaround when the candidate window is tiny on HiDPI XWayland sessions.
+- [HiDPI scaling helper](docs/dev/hidpi-scaling.md): the reusable scaling helper and how to run it inside Flatpak.
 
 See [docs/README.md](docs/README.md) for the full documentation index.
 
@@ -43,7 +44,7 @@ Here is the screenshots of the app:
 
 ## 🚀 Quick Start
 
-See [Install and run](docs/use/install.md) for requirements, installing the AppImage, and running ClassIn. To build the AppImage yourself, see [Build from source](docs/dev/build.md).
+See [Install and run](docs/user/install.md) for requirements, installing the AppImage, and running ClassIn. To build the AppImage yourself, see [Build from source](docs/dev/build.md).
 
 ## 🤝 Contributing
 

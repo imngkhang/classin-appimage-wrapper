@@ -2,9 +2,9 @@
 
 ## For users
 
-- [Install and run](use/install.md)
-- [HiDPI / UI scaling](use/hidpi.md)
-- [Fcitx5 input method](use/fcitx5.md)
+- [Install and run](user/install.md)
+- [HiDPI / UI scaling](user/hidpi.md)
+- [Fcitx5 input method](user/fcitx5.md)
 
 ## For developers
 
@@ -12,3 +12,4 @@
 - [Bundled runtime libraries](dev/bundle-libs.md)
 - [ONNX Runtime compatibility](dev/onnxruntime.md)
 - [Shutdown crash workaround](dev/shutdown-guard.md)
+- [HiDPI scaling helper](dev/hidpi-scaling.md)

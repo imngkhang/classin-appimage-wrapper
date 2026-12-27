@@ -4,7 +4,7 @@ The `make` command detects your architecture and builds the corresponding AppIma
 
 ## Requirements
 
-Before building, ensure your system meets the requirements listed in [Install and run](../use/install.md#requirements), and install the build tools for your distribution:
+Before building, ensure your system meets the requirements listed in [Install and run](../user/install.md#requirements), and install the build tools for your distribution:
 
 - **Debian / Ubuntu:**
   ```bash
@@ -45,3 +45,4 @@ Before building, ensure your system meets the requirements listed in [Install an
 - [Bundled runtime libraries](bundle-libs.md)
 - [ONNX Runtime compatibility](onnxruntime.md)
 - [Shutdown crash workaround](shutdown-guard.md)
+- [HiDPI scaling helper](hidpi-scaling.md)
