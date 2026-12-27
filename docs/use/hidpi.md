@@ -2,7 +2,7 @@
 
 ClassIn is a Qt5 + CEF application that only ships the X11 (`xcb`) platform plugin, so on Wayland it runs through XWayland. ClassIn enables Qt's high-DPI support itself, and its embedded CEF content follows Qt's device pixel ratio, so the launcher only has to make sure Qt receives a scale factor when the desktop does not already provide one.
 
-The scaling logic lives in [bridge/classin-scaling.sh](bridge/classin-scaling.sh) and is selected automatically:
+The scaling logic lives in [bridge/classin-scaling.sh](../../bridge/classin-scaling.sh) and is selected automatically:
 
 - **Plain X11** (GNOME, KDE, Xfce, MATE, Cinnamon, ...): sets `QT_AUTO_SCREEN_SCALE_FACTOR=1`, so Qt follows `Xft.dpi` from XSETTINGS/X resources (or the display DPI).
 - **Wayland compositors that scale XWayland themselves** (for example GNOME/KDE with compositor-side scaling, Sway, Hyprland with `force_zero_scaling = false`): leaves Qt alone, so the compositor scales the window without double scaling.

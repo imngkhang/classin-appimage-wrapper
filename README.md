@@ -8,6 +8,7 @@ This project is licensed under different terms depending on the component:
 
 * **Wrapper & bridge scripts**: Licensed under **GPL-3.0-only** — see [LICENSE.GPL3](LICENSE.GPL3) for details.
 * **Library components**: Licensed under **LGPL-3.0-only** — see [LICENSE.LGPL3](LICENSE.LGPL3) for details.
+* **Bundled fcitx5-qt components**: Licensed under **BSD-3-Clause** — see [LICENSE.BSD3-fcitx5-qt](LICENSE.BSD3-fcitx5-qt) for details.
 
 ClassIn is a registered trademark of Empower Education Online Ltd. (EEO). This project is community-maintained and is not affiliated with, supported, or endorsed by EEO. 
 
@@ -17,41 +18,15 @@ This is an unofficial AppImage wrapper for ClassIn, using [quick-sharun](https:/
 
 Since ClassIn only officially provides `.deb` packages (which cannot be installed directly on Red Hat, SUSE, Arch, Gentoo-based, or immutable Linux distributions), this wrapper packages and extracts the official `.deb` binaries when user builds the AppImage.
 
-### Bundled runtime libraries
+### Technical notes
 
-The AppImage is self-contained for these runtime library families, so it does not depend on host packages (or `nix-ld` overrides) for them:
+- [Bundled runtime libraries](docs/dev/bundle-libs.md): which runtime library families are bundled and how their checksums and run paths are handled.
+- [ONNX Runtime compatibility](docs/dev/onnxruntime.md): how the ASR decoder's ONNX Runtime requirement is satisfied without breaking the original soname.
+- [Shutdown crash workaround](docs/dev/shutdown-guard.md): the preloaded guard that prevents the CEF paint callback crash on shutdown.
+- [HiDPI / UI scaling](docs/use/hidpi.md): desktop-by-desktop scaling behaviour, the `CLASSIN_UI_SCALE` override, and how to reuse the scaling helper from Flatpak.
+- [Fcitx5 input method](docs/use/fcitx5.md): how the bundled fcitx5 Qt5 input context plugin is selected, and the `FCITX_X11_USE_CLIENT_SIDE_UI=1` workaround when the candidate window is tiny on HiDPI XWayland sessions.
 
-* **OpenSSL 1.1**: `libssl.so.1.1`, `libcrypto.so.1.1`
-* **FFmpeg 4**: `libavcodec`, `libavformat`, `libavutil`, `libavfilter`, `libavdevice`, `libavresample`, `libswresample`, `libswscale`, `libpostproc`
-* **e2fsprogs**: `libcom_err`, `libext2fs`, `libe2p`, `libss`
-* **libgpg-error**: `libgpg-error.so.0`
-* **GMP**: `libgmp.so.10`, `libgmpxx.so.4`
-
-OpenSSL 1.1 and most of the FFmpeg 4 libraries are already shipped inside the ClassIn package. The build downloads the remaining runtime libraries (and OpenSSL 1.1 as a fallback) from the pinned Ubuntu 20.04 packages in [compat-libs.json](sources/compat-libs.json) and verifies their SHA-256 checksums. Versioned and unversioned soname aliases are added, and the ELF run path of every bundled binary and library is rewritten to prefer the copy in the AppImage over host libraries.
-
-### ONNX Runtime compatibility
-
-ClassIn's ASR decoder (`libeeo_asr_decoder.so`) requests ONNX Runtime C API version 14, but ClassIn 6.0.11 ships `libonnxruntime.so.1.12.0`, which only supports C API versions 1 to 12. Without a fix, the application prints `The given version [14] is not supported, only version 1 to 12 is supported in this build.` at startup and the ASR module cannot initialize.
-
-During the build, an outdated bundled ONNX Runtime is replaced with the pinned ONNX Runtime 1.14.1 runtime from the `Microsoft.ML.OnnxRuntime` NuGet package recorded in [onnxruntime.json](sources/onnxruntime.json), and a small shim is installed under the original soname (`libonnxruntime.so.1.12.0`). The manifest records both the original soname (`bundled_soname`) and the replacement runtime soname (`replacement_soname`) so other packagers such as Flatpak can locate and install both libraries. The shim keeps the original `VERS_1.12.0` symbol version and forwards `OrtGetApiBase()` to the newer runtime, while the ASR decoder's run path is pointed at the bundled library, so the decoder receives a valid C API version 14 table.
-
-The ONNX Runtime compatibility shim (`ort/ort_compat_shim.c`, installed as `libonnxruntime.so.1.12.0`) is licensed under **LGPL-3.0-only**.
-
-### Shutdown crash workaround
-
-When the ClassIn window is closed, its CEF integration (`libCefControl.so`) can deliver a paint callback after `QApplication` has already cleared `QCoreApplication::self`. That callback calls `QObject::thread()` on the null pointer and crashes with `SIGSEGV`, leaving a core dump. The AppImage preloads a small `libClassInExitGuard.so` shim that makes null `QObject::thread()` calls safe and drops queued invocations with a null target object, so ClassIn exits cleanly.
-
-The build verifies that the bundled `libQt5Core.so.5` exports both intercepted symbols (`_ZNK7QObject6threadEv` and `_ZN11QMetaObject16invokeMethodImpl...`, both with the `Qt_5` symbol version) and aborts if a future ClassIn release changes the Qt version or ABI. The guard is compiled for the target architecture; the symbol names are identical on x86_64 and aarch64.
-
-The shutdown guard library (`guard/classin_exit_guard.c`, installed as `libClassInExitGuard.so`) is licensed under **LGPL-3.0-only**.
-
-### HiDPI / UI scaling
-
-See [HIDPI.md](HIDPI.md) for the desktop-by-desktop behaviour (X11, GNOME/KDE/Sway Wayland, Hyprland), the `CLASSIN_UI_SCALE` override, and how to reuse the scaling helper from Flatpak.
-
-### Fcitx5 input method
-
-See [FCITX5.md](FCITX5.md) for how the bundled fcitx5 Qt5 input context plugin is selected and for the `FCITX_X11_USE_CLIENT_SIDE_UI=1` workaround when the candidate window is tiny on HiDPI XWayland sessions.
+See [docs/README.md](docs/README.md) for the full documentation index.
 
 ## ⚠️  Known Issues
   - **✅ Fixed: Screen sharing does not work on Wayland:** Thanks to [@collyn](https://github.com/collyn) to setting up a Wayland screen-sharing bridge. The app now can share the screen on Wayland seamlessly. See [PR #3](https://github.com/imngkhang/classin-appimage-wrapper/pull/3) and [Issue #2](https://github.com/imngkhang/classin-appimage-wrapper/issues/2) for more info.
@@ -68,92 +43,7 @@ Here is the screenshots of the app:
 
 ## 🚀 Quick Start
 
-### Requirements
-
-Before installing or building this package, ensure your system meets the following requirements:
-
-- **Linux**: 2.6.17 or later (because the hard dependency on openat of sharun, which doesn't have on kernels < 2.6.17)
-- **Display Server**: X11 (recommended) or Wayland (with limitations)
-- **glibc**: 2.28 or later, because it is *NOT an Anylinux AppImage*
-- **Architecture**: `x86_64` or `aarch64`
-- **Tools**: `jq`, `sha256sum`, `stat`, `wget`, `tar`, `unzip`, `ar`, `patchelf`, `make`, `zsync`, `libx11-dev`, `libxcb1-dev`, `libxcb-shm0-dev`, `libxext-dev`, from your distro
-- **Gear Lever** (*optional*): Lastest version from [Flathub](https://flathub.org/en/apps/it.mijorus.gearlever)
-- **AM/AppMan** (*optional*): Lastest version from [iVAN's repo](https://github.com/ivan-hc/AM)
-
-### Install the AppImage:
-I recommend using [Gear Lever](https://github.com/mijorus/gearlever) or [AM](https://github.com/ivan-hc/AM) to integrate the AppImage into your system menu.
-
-1.  Download the latest `.AppImage` file from the [**Releases**](https://github.com/imngkhang/classin-appimage-wrapper/releases) page.
-2.  Install these dependencies for Wayland screen sharing (*optional*): `xvfb`, `xdotool`, `xrandr`, `python3` with `python3-dbus` + `python3-gi`, `gstreamer1.0-plugins-base` + `gstreamer1.0-plugins-bad`, from your distro
-2.  Running ClassIn by going to the [Running ClassIn](#running-classin) section.
-
-If you are using [AM or AppMan](https://github.com/ivan-hc/AM), you can install using this command:
-- For AM:
-  ```bash
-  am -i classin
-  ```
-- For AppMan:
-  ```bash
-  appman -i classin
-  ```
-
-### Build from source
-
-- **Debian / Ubuntu:**
-  ```bash
-  sudo apt update && sudo apt install build-essential patchelf libx11-dev libxcb1-dev libxcb-shm0-dev libxext-dev jq wget tar unzip coreutils zsync
-  ```
-
-- **Fedora / Red Hat:**
-  ```bash
-  sudo dnf install @development-tools patchelf libX11-devel libxcb-devel xcb-util-wm-devel libXext-devel jq wget tar unzip coreutils zsync
-  ```
-
-- **Arch Linux / Manjaro:**
-  ```bash
-  sudo pacman -Syu --needed base-devel patchelf libx11 libxcb jq wget tar unzip coreutils zsync libxext
-  ```
-
-- **openSUSE (Leap / Tumbleweed):**
-  ```bash
-  sudo zypper in -t pattern devel_basis && sudo zypper in patchelf jq wget tar unzip coreutils zsync libX11-devel libxcb-devel libXext-devel
-  ```
-
-- **Gentoo:**
-  ```bash
-  sudo emerge --ask sys-devel/make sys-devel/binutils dev-util/patchelf app-misc/jq net-misc/wget app-arch/tar app-arch/unzip sys-apps/coreutils net-misc/zsync x11-libs/libX11 x11-libs/libxcb x11-libs/libXext
-  ```
-
-- **Locally build an AppImage:**
-  ```bash  
-  make
-  ```
-
-The `make` command will detect your architecture and build the corresponding AppImage. Type `make help` for more info. Final AppImage will be in `dist/` directory.
-
-*Note: You can remove the development tools if you don't need, but DO NOT REMOVE other packages that installed.*
-
-### Running ClassIn
-Using [AM/AppMan](https://github.com/ivan-hc/AM), recommended together with Gear Lever (it auto adds ClassIn to your path):
-```bash
-classin
-```
-
-Using [Gear Lever](https://github.com/mijorus/gearlever), recommended together with AM/AppMan:
-- Using GUI:
-  1. Double-click to the AppImage, a window will appear
-  2. Click "Move to the app menu"
-  3. Than click "Launch", you are ready to go!
-- Using CLI:
-  ```bash
-  flatpak run it.mijorus.gearlever --integrate ClassIn-*.AppImage
-  ```
-
-Or run it manually:
-```bash
-chmod a+x ClassIn-*.AppImage
-./ClassIn-*.AppImage
-```
+See [Install and run](docs/use/install.md) for requirements, installing the AppImage, and running ClassIn. To build the AppImage yourself, see [Build from source](docs/dev/build.md).
 
 ## 🤝 Contributing
 
