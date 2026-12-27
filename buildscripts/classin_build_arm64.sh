@@ -133,6 +133,8 @@ echo "Building screen-share bridge..."
 mkdir -p "$APPDIR/bridge"
 cc -shared -fPIC -O2 -o "$APPDIR/bridge/screenproxy.so" bridge/screenproxy.c -ldl -lX11 -lxcb -lxcb-shm
 cp bridge/screenbridge.py bridge/classin-bridge.py "$APPDIR/bridge/"
+cp bridge/classin-scaling.sh "$APPDIR/bridge/"
+chmod +x "$APPDIR/bridge/classin-scaling.sh"
 rm -f "$APPDIR/AppRun"
 cp bridge/AppRun "$APPDIR/AppRun"
 chmod +x "$APPDIR/AppRun"
